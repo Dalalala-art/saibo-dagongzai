@@ -39,3 +39,5 @@ templates/medical-tablet/doctor_camera/observe
 *.png
 *.gif
 *.webp
+
+!docs/workbench.png

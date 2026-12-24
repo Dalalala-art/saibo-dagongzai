@@ -4,6 +4,8 @@
 
 **v1.0.0 · 中文界面 · 本机运行 · [下载源码](https://github.com/Dalalala-art/saibo-dagongzai/releases/tag/v1.0.0) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
 
+![工作台的剪辑包装和选材界面](docs/workbench.png)
+
 ## 从一段原片开始
 
 1. 先用一段有权处理、已脱敏的短片。选择「需要精细化粗剪」或「已经粗剪，只做包装」。后者保留原始顺序、切点、语速、配乐和片尾。
