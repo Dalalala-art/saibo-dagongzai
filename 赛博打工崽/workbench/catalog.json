@@ -1,0 +1,97 @@
+{
+  "defaultStyle": "web-media",
+  "styleSelection": "single",
+  "waits": [
+    {
+      "id": "migraine",
+      "title": "偏头痛原理",
+      "file": "media/migraine.mp4"
+    },
+    {
+      "id": "stroke",
+      "title": "脑梗是怎么发生的",
+      "file": "media/stroke.mp4"
+    },
+    {
+      "id": "alzheimer",
+      "title": "阿尔茨海默病的早期信号",
+      "file": "media/alzheimer.mp4"
+    }
+  ],
+  "styles": [
+    {
+      "id": "colored-pencil",
+      "label": "彩铅科普动画",
+      "description": "彩铅排线与局部放大示意",
+      "guide": "guides/colored-pencil.md",
+      "reference": "media/stroke.mp4",
+      "thumb": "/thumbs/colored-pencil.jpg"
+    },
+    {
+      "id": "tablet",
+      "label": "平板速写",
+      "description": "石墨线条与平板手绘",
+      "guide": "guides/tablet.md",
+      "reference": "public/samples/tablet.mp4",
+      "thumb": "/thumbs/tablet.jpg",
+      "previewLabel": "平板速写 · 本地样片"
+    },
+    {
+      "id": "crayon-book",
+      "label": "蜡笔儿童绘本",
+      "description": "蜡笔笔触与连续人物动作",
+      "guide": "guides/crayon-book.md",
+      "reference": "media/migraine.mp4",
+      "thumb": "/thumbs/crayon-book.jpg"
+    },
+    {
+      "id": "paper-popup",
+      "label": "纸片立体书",
+      "description": "折叠、立起与翻页",
+      "guide": "guides/paper-popup.md",
+      "reference": "media/alzheimer.mp4",
+      "thumb": "/thumbs/paper-popup.jpg"
+    },
+    {
+      "id": "medical-atlas",
+      "label": "三维医学图谱",
+      "description": "写实微距。看清接触、受力和回弹，镜头沿同一处进入组织内部。",
+      "version": "cream-knit-20261217",
+      "referenceVersion": "acne-press-20261221",
+      "previewLabel": "三维医学图谱 · 本地样片",
+      "guide": "guides/medical-atlas.md",
+      "reference": "public/samples/medical-atlas-press.mp4",
+      "thumb": "/thumbs/medical-atlas-press.jpg"
+    },
+    {
+      "id": "web-media",
+      "label": "使用纯网络素材内容",
+      "description": "可用网络视频、图片和 GIF，也可用 ImageGen 制图，无需制作动画视频。",
+      "doctorOnly": true,
+      "guide": "guides/纯网络素材.md"
+    }
+  ],
+  "defaultEditMode": "inset",
+  "editModes": [
+    {
+      "id": "inset",
+      "label": "字幕下嵌入",
+      "description": "医生全屏，素材放在字幕下方"
+    },
+    {
+      "id": "hardcut",
+      "label": "硬切素材",
+      "description": "演示时切到全屏，保留原声"
+    },
+    {
+      "id": "pip",
+      "label": "医生小窗",
+      "description": "演示时医生保留在圆窗内"
+    },
+    {
+      "id": "mixed",
+      "label": "混合风格",
+      "description": "按口播切换下嵌、小窗和全屏"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+# 赛博打工崽
+
+面向医生口播与医学科普的 macOS 视频工作台。导入一条原片，分别制作和审阅成片、封面、发布标题与标签。只有主题或脚本时，也可以单独制作科普视频。
+
+**v1.0.0 · 中文界面 · 本机运行 · [下载源码](https://github.com/Dalalala-art/saibo-dagongzai/releases/tag/v1.0.0) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
+
+## 从一段原片开始
+
+1. 先用一段有权处理、已脱敏的短片。选择「需要精细化粗剪」或「已经粗剪，只做包装」。后者保留原始顺序、切点、语速、配乐和片尾。
+2. 从字幕下嵌入、硬切素材、医生小窗、混合风格中选一种。混合精剪会比较原序、局部调整和整段重排，保留原句和对应时码。建议先看[结构取舍](赛博打工崽/workbench/guides/结构取舍.md)。
+3. 医生入口可选网络素材或五种画风。文字入口使用五种画风。可在备注中说明已有字幕、片头素材、要保留的段落或音乐要求。
+4. 审阅字幕、构图、切点、音轨和来源，分别返修视频、封面或发布文字。保存到本地发布包，发布前由使用者核实医学内容、肖像和素材授权。
+
+## 运行条件
+
+这是需要配置依赖的源码发行版。界面和视频工具在本机运行，智能制作由本机已登录的 Codex CLI 调用模型，可能联网并消耗账户额度。不要提交未经授权的敏感资料。工作台不自带账户、服务额度、模型权重、客户项目、私人样片或音频库。
+
+| 部件 | 用途 |
+| --- | --- |
+| macOS 13+ 和 Xcode Command Line Tools | 编译原生窗口、Vision 取景器，使用系统渲染沙箱 |
+| Python 3.11+、NumPy、Pillow 9.1+ | 后台、画面与封面处理 |
+| faster-whisper 和已有本地模型目录 | 医生原片中文转写，目录需含 model.bin、config.json、tokenizer.json |
+| Node.js、Playwright 与匹配的 Chromium | 字幕和图层合成 |
+| FFmpeg、ffprobe | 需含 libx264、libx265、zscale |
+| 已登录且支持 app-server 的 Codex CLI | 任务制作、素材调度与返修，模型和推理档取决于使用者账户 |
+| Blender 5.2+ | 可选，三维医学图谱工作流使用 |
+
+在仓库根目录运行。已装好依赖时可跳过环境准备步骤。脚本不会自动下载软件，也不会替你登录。
+
+<details>
+<summary>在独立目录中准备 Python 和 Node 依赖</summary>
+
+下列命令会下载依赖，只在你决定安装时执行。系统工具、FFmpeg、Codex CLI 和本地语音模型需自行准备。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm install --no-save --no-package-lock playwright
+./node_modules/.bin/playwright install chromium
+export MEDICAL_ASR_PYTHON="$PWD/.venv/bin/python"
+export MEDICAL_ASR_MODEL="/path/to/local-whisper-model"
+```
+
+</details>
+
+```sh
+./start.sh --build
+./start.sh --check
+./start.sh
+```
+
+在浏览器打开 [127.0.0.1:4899](http://127.0.0.1:4899)。用 Ctrl+C 停止终端服务。也可在构建后直接打开 `赛博打工崽/workbench/赛博打工崽.app`，保留原目录结构。Finder 可能不继承终端中的环境变量，使用自定义配置时优先用终端。若解压工具未保留执行位，可用 `sh start.sh` 运行同样的命令。
+
+## 自定义环境
+
+| 变量 | 作用 |
+| --- | --- |
+| `CYBERSTUDIO_PYTHON` | 后台 Python，默认优先仓库内 .venv |
+| `MEDICAL_ASR_PYTHON`、`MEDICAL_ASR_MODEL` | 已有转写环境的 Python 和模型目录 |
+| `CYBERSTUDIO_NODE_MODULES`、`PLAYWRIGHT_BROWSERS_PATH` | 已有 Node 依赖和浏览器位置 |
+| `CYBERSTUDIO_MODEL` | 自定义默认模型，覆盖视频、封面和标题。填本机账号可用的模型 ID |
+| `CYBERSTUDIO_EFFORT`、`CYBERSTUDIO_ASSET_EFFORT` | 默认推理档和五种画风新做素材时的档位。只设置前者时两阶段沿用同一档 |
+
+未覆盖配置时，视频沿用 `gpt-6.3-astra` / `ultra`，五种画风新做素材用 `persistent`，封面与标题用 `gpt-6.2-sol` / `high`。如果账号不支持，请用上面的变量指定可用组合后再启动。`--check` 只检查本地依赖，不产生模型请求。
+
+## 数据与权限
+
+- 默认数据和导出目录分别为 `赛博打工崽/任务数据` 和 `赛博打工崽/发布包`。建议单独存放，例如 `./start.sh --serve --data "$HOME/Studio/jobs" --export "$HOME/Studio/exports"`。升级前先将任务、原片、授权素材和配置另行备份。保留任务引用的原片路径。
+- 服务只监听回环地址。请在可信电脑运行，不要转发本地端口。制作时 CLI 可能接收脚本、字幕和任务上下文。核对本机已启用的工具与账户数据规则。
+- 收到命令、文件变更或权限审批时，先核对具体范围。只有输入「同意本次」才允许，其他回答按拒绝处理。扩展权限限本轮。不要分享任务数据、审批内容和含私人路径的日志。
+- 仅接入有权使用的音效与音乐。空库保留原声。自有样片可选，未配置时按文字指南试做。来源待核的素材仅限本地审片。
+
+## 检查与版本
+
+用运行工作台的 Python 执行 `python3 -B tests/smoke.py`，检验脚本入口、结构保护、显式审批和内置模型数据。测试不调用远程模型。新版本见 [Releases](https://github.com/Dalalala-art/saibo-dagongzai/releases)，每个版本保留独立标签。更新前可在空目录验证新版，再迁移自己的配置。
+
+自有代码采用 [MIT](LICENSE)。第三方字体与解剖数据按[各自许可](THIRD_PARTY.md)使用。

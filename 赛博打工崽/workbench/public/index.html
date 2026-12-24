@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>赛博打工崽</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="nav-in">
+<button class="brand" type="button" id="brand" aria-label="赛博打工崽首页"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span>赛博打工崽</button>
+<nav aria-label="主导航"><button id="nav-home" class="nav-item selected">工作台</button><button id="nav-library" class="nav-item">项目库</button></nav>
+</div></header>
+<main id="home" class="page home" hidden>
+<div class="headline">
+  <h1>新建视频任务</h1>
+  <div class="input-tabs" role="group" aria-label="制作方式">
+    <button type="button" id="tab-doctor" aria-pressed="true" aria-controls="doctor-panel">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="12" height="12" rx="3"/><path d="m14 8 4-2.5v9L14 12"/></svg>
+      医生素材
+    </button>
+    <button type="button" id="tab-script" aria-pressed="false" aria-controls="script-panel">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5H5a2 2 0 0 0-2 2V15a2 2 0 0 0 2 2h9.5a2 2 0 0 0 2-2v-5"/><path d="m7.5 12.5 1-3.5 6.8-6.8a1.8 1.8 0 0 1 2.5 2.5L11 11.5Z"/></svg>
+      主题 / 脚本
+    </button>
+  </div>
+</div>
+<section id="doctor-panel" aria-labelledby="tab-doctor">
+<input id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.mkv,.webm,.avi,.mts,.m2ts" hidden>
+<button type="button" id="drop" data-video-drop class="drop">
+  <span class="drop-art" aria-hidden="true"><i></i><b><em></em></b></span>
+  <span class="drop-title" id="drop-title">拖入视频，或点此选择</span>
+  <span class="drop-info" id="drop-info">从本机导入医生的口播素材</span>
+</button>
+<fieldset id="modes" class="field"><legend>原片处理</legend>
+<div class="modes"><label><input type="radio" name="mode" value="fine"><span class="choice"><span class="radio"></span>需要精细化粗剪</span></label>
+<label><input type="radio" name="mode" value="packaging"><span class="choice"><span class="radio"></span>已经粗剪，只做包装</span></label></div>
+</fieldset>
+<fieldset id="edit-modes" class="field">
+  <legend>剪辑包装</legend>
+  <div id="edit-options"></div>
+</fieldset>
+</section>
+<section id="script-panel" aria-labelledby="tab-script" hidden>
+  <div class="script-heading">
+    <label for="script">视频主题或脚本</label>
+    <span id="script-count">0 字</span>
+  </div>
+  <textarea id="script" rows="5" required aria-describedby="script-count" placeholder="用一句话写下主题，或直接粘贴完整脚本。&#10;例如，挤痘痘时，皮肤里面发生了什么？"></textarea>
+  <fieldset id="duration" class="field">
+    <legend>视频时长<span id="duration-error" role="alert"></span></legend>
+    <div class="duration-options" id="duration-options">
+      <div id="custom-slot" class="duration-option">
+        <label class="script-option"><input type="radio" name="seconds" value="custom"><span>自定义</span></label>
+        <label id="custom-duration" hidden>
+          <input id="custom-seconds" type="text" inputmode="numeric" autocomplete="off" aria-label="自定义秒数" aria-describedby="duration-error" placeholder="输入秒数">
+          <span>秒</span>
+        </label>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset id="aspect" class="field">
+    <legend>视频画幅</legend>
+    <div id="aspect-options"></div>
+  </fieldset>
+</section>
+<template id="web-media-icon">
+  <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M3 9h18M3 15h9"/>
+    <rect x="12" y="13" width="14" height="12" rx="2.5" fill="white"/><path d="M12.5 22l4-4 3.5 3 2-1.8 3.5 3.5"/><circle cx="22" cy="16.5" r=".65"/>
+  </svg>
+</template>
+<template id="style-art">
+  <svg data-art="colored-pencil" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice">
+    <rect width="200" height="70" fill="#f7eee0"/>
+    <g transform="rotate(-25 100 35)" fill="none" stroke-linecap="round" stroke-width="3.5">
+      <path stroke="#d57452" d="M63 8l-12 32m18-32L56 42M75 9L61 44M81 9L67 47M87 9L72 49M93 11L78 51"/>
+      <path stroke="#e2af57" d="M89 20L76 53m19-31L82 55m19-32L88 56m20-31L94 58m19-31l-13 32m19-31l-13 32"/>
+      <path stroke="#438580" d="M126 6l-19 48m25-47l-19 48m25-47l-19 48m25-47l-19 48m25-47l-19 48m25-47l-19 48"/>
+    </g>
+  </svg>
+  <svg data-art="tablet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice">
+    <rect width="200" height="70" fill="#e8eef1"/>
+    <g transform="rotate(-9 100 35)" stroke="#3a5362" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <rect x="58" y="10" width="82" height="50" rx="6" stroke-width="2.5" fill="white"/>
+      <path d="M68 43C113 0 64 64 93 35S91 52 107 42M69 47l39 1" stroke-width="1.7"/>
+      <path d="M108 42l4-9 32-18q4-1 4 5l-32 20z" fill="#e3b257" stroke-width="2"/>
+    </g>
+  </svg>
+  <svg data-art="crayon-book" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice">
+    <rect width="200" height="70" fill="#ffefd4"/>
+    <circle cx="121" cy="28" r="15" fill="#ed9560"/>
+    <path d="M0 64Q64 25 116 52T200 42V70H0" fill="#73a584"/>
+    <path d="M0 53Q40 67 102 50T200 49V70H0" fill="#acc888"/>
+    <path d="M52 27q10-6 16 1q5-9 13-8m3 12q6-3 11 0q2-6 8-6" stroke="#735637" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+  <svg data-art="paper-popup" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice">
+    <rect width="200" height="70" fill="#e2eef1"/>
+    <path d="M44 43l56 21 56-21-56-12z" fill="#7099a6"/>
+    <path d="M44 38l56 22 56-22-56-15z" fill="#fff"/>
+    <path d="M100 60V24l56 14z" fill="#c3d8e0"/>
+    <path d="M75 42V25l25-16 25 16v17l-25 10z" fill="#ee996a"/>
+    <path d="M100 52V9l25 16v17z" fill="#bb634f"/>
+    <path d="M75 25L59 36l16 6M125 25l16 11-16 6" fill="#eaaf47"/>
+  </svg>
+  <svg data-art="medical-atlas" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="atlas-orb" cx=".35" cy=".27" r=".72"><stop stop-color="#fff0da"/><stop offset=".5" stop-color="#f1ae91"/><stop offset="1" stop-color="#a34c4d"/></radialGradient></defs>
+    <rect width="200" height="70" fill="#f7e5e2"/>
+    <g fill="url(#atlas-orb)"><circle cx="109" cy="35" r="24"/><circle cx="75" cy="23" r="12"/><circle cx="133" cy="49" r="11"/><circle cx="86" cy="49" r="10"/><circle cx="147" cy="22" r="7"/></g>
+  </svg>
+</template>
+<fieldset class="field styles">
+  <legend>素材画风<button id="view-sample" type="button" hidden></button><span id="video-defaults" hidden></span></legend>
+  <div id="styles" class="style-grid"></div>
+</fieldset>
+<p id="script-output" hidden aria-live="polite"></p>
+<p id="asset-note" hidden role="status" style="margin-top:14px;color:#526075;font-size:13px;line-height:1.55"></p>
+<div id="music-field" hidden>
+  <label for="music-track">背景音乐</label>
+  <select id="music-track"><option value="">不另加配乐</option></select>
+  <audio id="music-listen" aria-label="试听背景音乐" preload="none" controls hidden></audio>
+</div>
+<div id="priority-opening-field" hidden>
+  <input type="checkbox" id="priority-opening" name="priorityOpening" aria-controls="opening-materials" aria-describedby="priority-opening-hint">
+  <label for="priority-opening">重点素材前置选项</label>
+  <span id="priority-opening-hint">从第一帧全屏展示重点素材，跟随口播切回医生。</span>
+</div>
+<div id="opening-materials" class="material-box" hidden>
+  <input type="file" id="opening-files" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.heic,.mp4,.mov,.m4v,.webm" aria-label="前置素材" hidden>
+  <button id="opening-pick" class="material-pick" type="button" aria-describedby="opening-info">
+    <strong>＋ 上传前置素材<span>选填</span></strong>
+    <span>点击或拖入图片、视频，最多 12 个</span>
+  </button>
+  <div class="material-list" id="opening-list"></div>
+  <p class="material-info" id="opening-info" role="status"></p>
+  <div id="opening-warning" hidden>
+    <span id="opening-error" class="inline-error" role="alert"></span>
+    <button id="opening-dismiss" class="material-remove" type="button">忽略本次选择</button>
+  </div>
+</div>
+<div id="material-note-field">
+  <label for="material-note">素材备注 <span>选填</span></label>
+  <textarea id="material-note" rows="2" placeholder="默认按口播加音效，保留原声和已有配乐。可写「不加音效」。"></textarea>
+  <p id="material-note-error" class="inline-error" role="alert" hidden></p>
+</div>
+<button id="start" type="button" class="primary wide" disabled><span id="start-label">开始处理</span><span class="arrow" aria-hidden="true">→</span></button>
+<div class="field-error" id="home-error" aria-live="polite"></div>
+</main>
+<main id="wait" class="page wait" hidden>
+<div class="headline"><h1 id="wait-title">正在处理视频</h1></div>
+<div class="theatre" hidden><video id="loop" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1" aria-label="等待动画"></video>
+<button id="wait-mute" class="sound" type="button" hidden>解除静音</button></div>
+<div class="progress-row"><span id="stage" role="status"></span><span id="elapsed" hidden></span><span id="percent"></span></div>
+<progress id="progress" max="100" aria-label="任务进度"></progress>
+<p id="wait-opening" class="opening-state" hidden></p>
+<div id="wait-process" class="video-process" hidden></div>
+<div id="work-status" hidden></div>
+<div id="wait-reconnect" class="reconnect-list" aria-live="polite"></div>
+<div id="wait-issues"></div><div class="field-error" id="wait-error" aria-live="polite"></div>
+<div id="wait-actions"><button type="button" id="cancel-script" hidden>取消制作</button></div>
+</main>
+<main id="review" class="page review" hidden>
+<div class="page-head"><h1 id="review-title"></h1><button class="primary" id="save">现在保存</button><button class="secondary" id="archive-folder" hidden>打开本地文件夹</button></div>
+<div id="review-reconnect" class="reconnect-list" aria-live="polite"></div>
+<div id="review-error" class="field-error" aria-live="polite"></div>
+<details id="review-note" hidden><summary>素材备注</summary><p></p></details>
+<p id="review-opening" class="opening-state" hidden></p>
+<div id="review-process" class="video-process" hidden></div>
+<details id="structure-choice" hidden style="margin:0 0 10px;font-size:13px;line-height:1.65">
+<summary style="cursor:pointer"></summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;max-width:64em"></div>
+</details>
+<details id="footage-sources" hidden style="margin:0 0 10px;font-size:13px;line-height:1.6">
+  <summary style="cursor:pointer"></summary>
+  <div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:6px 0"></div>
+</details>
+<aside id="beat-review" hidden aria-label="本期配乐"></aside>
+<details id="sound-sources" hidden style="margin:0 0 10px;font-size:13px;line-height:1.6">
+  <summary></summary>
+  <div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:6px 0"></div>
+</details>
+<div id="doctor-export" role="status" hidden style="margin:0 0 10px;font-size:13px;line-height:1.5;color:inherit"></div>
+<div id="doctor-performance" hidden></div>
+<div class="review-content">
+  <div id="parts" class="parts"></div>
+  <aside id="script-details" hidden>
+    <h2>主题 / 脚本</h2>
+    <p id="script-meta"></p>
+    <p id="original-script"></p>
+    <div id="script-progress" role="status"></div>
+    <div id="review-actions"></div>
+  </aside>
+</div>
+</main>
+<main id="success" class="page success" hidden><div class="done-art" aria-hidden="true">✓</div><h1>保存成功</h1>
+<p id="saved-title" class="saved-title"></p><p id="saved-licence" role="status" hidden style="white-space:pre-line;color:#92420a;margin:0 0 16px"></p><div class="actions"><button class="primary" id="open-folder">打开本地文件夹</button><button class="secondary" id="finish">完成本次任务</button></div>
+<div id="success-error" class="field-error" aria-live="polite"></div></main>
+<main id="library" class="page library" hidden><div class="page-head"><h1>项目库</h1><button id="new" class="secondary">新建任务</button></div><div id="records"></div></main>
+<main id="loading" class="page loading"><p id="loading-text" role="status">正在连接本机工作台…</p><button id="reconnect" class="secondary" hidden>重新连接</button></main>
+<dialog id="cancel-dialog" aria-labelledby="cancel-title"><h2 id="cancel-title">取消这次制作？</h2><p>取消后可从项目库重新处理这条任务。</p><div class="actions"><button id="continue-script" class="secondary" autofocus>继续制作</button><button id="confirm-cancel" class="danger">确认取消</button></div></dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">删除任务记录？</h2><p>本地已保存的文件和可编辑工程会保留。</p><div class="actions"><button id="cancel-delete" class="secondary">取消</button><button id="confirm-delete" class="danger">删除记录</button></div></dialog>
+<dialog id="sample-dialog" aria-labelledby="sample-title">
+  <div class="sample-head"><h2 id="sample-title"></h2><button type="button" id="close-sample" aria-label="关闭样片">×</button></div>
+  <video id="sample-player" controls playsinline muted preload="none"></video>
+  <p id="sample-error" role="alert" hidden>样片暂时无法播放，请检查本地素材后重试。</p>
+</dialog>
+</body></html>

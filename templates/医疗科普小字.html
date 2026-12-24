@@ -1,0 +1,17 @@
+<!-- 2026-12-03 医生视频底部提示模板。将此片段放进采用 position:relative 的 9:16 视频画布。 -->
+<style>
+.medical-reference{
+  position:absolute;z-index:6;inset:auto 0 0;height:calc(100% / 9);
+  display:grid;place-content:center;text-align:center;
+  background:linear-gradient(transparent,rgba(17,28,36,.20));
+  pointer-events:none;
+}
+.medical-reference p{
+  margin:0;font:400 32px/1.37 "Songti SC","STSong","SimSun",serif;
+  color:rgba(255,255,255,.5);
+  text-shadow:0 1px 4px rgba(12,19,25,.45);
+}
+</style>
+<aside class="medical-reference" aria-label="医学科普提示">
+    <p>医学科普，仅供参考<br>如有不适请及时线下就医</p>
+  </aside>
