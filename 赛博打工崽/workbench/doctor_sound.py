@@ -2,13 +2,14 @@
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
 
 from doctor_cues import POLICY, SOUNDS, schedule, beat_mode, mixed_revision, reordered_audio
 
-BANK = Path(__file__).resolve().parent / "doctor_sfx"
+BANK = Path(os.environ.get("CYBERSTUDIO_MEDIA_DIR") or Path(__file__).resolve().parent) / "doctor_sfx"
 CODECS = {"aac", "pcm_s16le", "pcm_s24le", "alac", "mp3", "ac3"}
 
 

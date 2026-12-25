@@ -1,7 +1,10 @@
 """One fixed local review channel for an active editable doctor project.
 No server endpoint, network access, arbitrary output name or command from a job.
 """
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    from atlas_kit import win_io as fcntl
 import json
 import os
 import re
@@ -22,9 +25,10 @@ def cache_key(job_dir):
     # render sandbox. Never emitted on the command line or in task JSON.
     path=job_dir/'.doctor-cache.key'
     try:
-        fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+        fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|getattr(os, "O_BINARY", 0),0o600)
     except FileExistsError:
-        fd=os.open(path,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
+        fd=(fcntl.open_read(path) if os.name == "nt" else
+            os.open(path,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW))
         with os.fdopen(fd,'rb') as stream:
             info=os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=32:
@@ -66,6 +70,10 @@ class ReviewChannel:
             if batch.is_symlink() or (kit/'doctor.json').is_symlink():
                 raise ValueError('请恢复实际的本期三维工具与队列设置')
             if not batch.exists():shutil.copyfile(HERE/'atlas_kit/doctor_batch.py',batch)
+            if os.name == 'nt':
+                bridge=kit/'win_io.py'
+                if bridge.is_symlink():raise ValueError('本期锁适配器不能使用链接')
+                if not bridge.exists():shutil.copyfile(HERE/'atlas_kit/win_io.py',bridge)
             atomic_json(kit/'doctor.json',dict(slot=str(SLOT),run=self.run))
         path=self.cache/'doctor-session.lock'
         if path.is_symlink():raise ValueError('本次工作会话锁不能是符号链接')

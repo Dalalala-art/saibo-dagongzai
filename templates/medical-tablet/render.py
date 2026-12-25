@@ -2,7 +2,16 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "赛博打工崽" / "workbench"))
+    try:
+        from atlas_kit import win_io as fcntl
+    finally:
+        sys.path.pop(0)
 from fractions import Fraction
 import json
 import math

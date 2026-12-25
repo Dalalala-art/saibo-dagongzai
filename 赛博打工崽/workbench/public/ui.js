@@ -408,6 +408,13 @@ function upload(file){
 }
 $('start').addEventListener('click',async()=>{
   if($('start').disabled || submitting)return;
+  const win=config.windows;
+  if(win && (!win.login||!win.video||(flow==='doctor'&&!win.voice)||(!win.blender&&selectedStyles[flow].includes('medical-atlas')))){
+    $('win-setup').open=true;$('win-setup').scrollIntoView({block:'center'});
+    $('win-setup').querySelector('.win-error').textContent=(!win.login||!win.video||flow==='doctor'&&!win.voice)?
+      '请先完成本次制作所需的配置。':'请先准备 Blender，或选择无需三维渲染的画风。';
+    return;
+  }
   submitting=true;updateForm();job=null;reviewSession=false;$('home-error').textContent='';$('wait-issues').replaceChildren();
   const fromScript=flow==='script';
   $('cancel-script').hidden=true;
@@ -1386,7 +1393,7 @@ $('confirm-delete').onclick=async()=>{
 async function boot(){
   show('loading');$('reconnect').hidden=true;$('loading-text').textContent='正在连接本机工作台…';
   try{
-    config=await api('/api/config');resetForm();
+    config=await api('/api/config');setupWindows();resetForm();
     if(location.hash==='#library'){await library();return;}
     const id=local(persistKey);
     if(id){try{const current=await api(endpoint(id));if(!current.hidden){acceptJob(current);return;}local(persistKey,null);}catch(e){if(e.status!==404)throw e;local(persistKey,null);}}

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Loopback HTTP interface for 赛博打工崽."""
 import argparse
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    from atlas_kit import win_io as fcntl
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -42,7 +45,7 @@ def public_assets(config):
     return config
 
 class API(BaseHTTPRequestHandler):
-    server_version="SaiboStudio/1.0.0"
+    server_version="SaiboStudio/1.1.0"
     def log_message(self,*args):pass
     def send_bytes(self,status,data,mime,extra=()):
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
@@ -95,14 +98,23 @@ class API(BaseHTTPRequestHandler):
         url=urlsplit(self.path);path=unquote(url.path)
         store=self.server.store;catalog=store.catalog
         parts=path.strip("/").split("/")
+        portal=getattr(self.server,"portal",None)
+        if portal and path=="/api/windows":
+            if write:
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=256:raise ValueError("请求无效")
+                portal.run(json.loads(self.rfile.read(n))["action"])
+            return self.reply(portal.status())
         if not write:
-            if path=="/api/health":return self.reply({"app":APP,"version":1})
+            if path=="/api/health":
+                return self.reply({"app":APP,"version":1,"windowsVersion":os.getenv("SAIBO_WIN_VERSION")})
             if path=="/api/config":
                 memory()
                 config={**catalog,"script":SCRIPT_CONFIG,"models":MODELS,"efforts":EFFORTS,"defaultModel":DEFAULT_MODEL,"defaultModels":DEFAULT_MODELS,
                         "defaultEffort":DEFAULT_EFFORT,"defaultEfforts":DEFAULT_EFFORTS,"videoDefaults":VIDEO_DEFAULTS,
                         "doctorProcessing":"verified-render-20261222","doctorFootage":FOOTAGE,"doctorSound":SOUND_POLICY,"materialNoteMax":32000,"autoReconnect":True,"autoApprovals":AUTO_APPROVALS,"token":self.server.token}
                 public_assets(config)
+                if portal:config["windows"]=portal.status()
                 config["mixedRevision"]=MIXED_REVISION
                 config["structureVersion"]=doctor_structure.VERSION
                 return self.reply(config)
@@ -136,6 +148,8 @@ class API(BaseHTTPRequestHandler):
         if path=="/api/upload":
             name=Path(parse_qs(url.query).get("name",[""])[0]).name
             if not name or name.startswith(".") or Path(name).suffix.lower() not in VIDEO_EXT:raise ValueError("请选择视频文件")
+            if os.name=="nt" and (Path(name).is_reserved() or any(c in name for c in ':<>?"*|') or len(name)>110):
+                name="原片"+Path(name).suffix.lower()
             size=int(self.headers.get("Content-Length","0"))
             if size<=0:raise ValueError("视频文件为空")
             uid=uuid.uuid4().hex;folder=store.uploads/uid;folder.mkdir(mode=0o700);target=folder/name
@@ -153,7 +167,9 @@ class API(BaseHTTPRequestHandler):
         if n<0 or n>400000:raise ValueError("请求太大")
         payload=json.loads(self.rfile.read(n) or b"{}")
         if not isinstance(payload,dict):raise ValueError("请求格式无效")
-        if path=="/api/jobs":return self.reply(store.create(payload),201)
+        if path=="/api/jobs":
+            if portal:portal.require(payload)
+            return self.reply(store.create(payload),201)
         if parts[:2]==["api","jobs"] and len(parts)==4:return self.reply(store.act(parts[2],parts[3],payload))
         raise KeyError("无此接口")
     def handle_req(self,write):
@@ -167,18 +183,20 @@ class API(BaseHTTPRequestHandler):
     def do_HEAD(self):self.handle_req(False)
     def do_POST(self):self.handle_req(True)
 
-def main():
+def main(portal=None):
     p=argparse.ArgumentParser()
     p.add_argument("--port",type=int,default=4899)
     p.add_argument("--data",type=Path,default=STUDIO/"任务数据")
     p.add_argument("--export",type=Path,default=STUDIO/"发布包")
     a=p.parse_args()
-    os.environ["PATH"]=os.pathsep.join([str(Path.home()/".local/bin"),"/opt/homebrew/bin","/usr/local/bin",os.environ.get("PATH","")])
+    if sys.platform=="darwin":os.environ["PATH"]=os.pathsep.join([str(Path.home()/".local/bin"),"/opt/homebrew/bin","/usr/local/bin",os.environ.get("PATH","")])
     os.umask(0o077);a.data.mkdir(parents=True,exist_ok=True)
     with (a.data/"server.lock").open("a+") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         with ThreadingHTTPServer(("127.0.0.1",a.port),API) as srv:
             memory()
+            srv.portal=portal
+            if portal:portal.run("check")
             srv.token=secrets.token_urlsafe(32)
             srv.store=Store(a.data,a.export,json.loads((HERE/"catalog.json").read_text()))
             print(f"{APP} http://127.0.0.1:{srv.server_port}",flush=True)

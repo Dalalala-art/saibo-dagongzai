@@ -206,7 +206,12 @@ def locked(job, plan):
 def instruction(job, style, folder):
     edit=job["editMode"]
     guide=guide_for(job)
-    tool=shlex.join([sys.executable,'-B',str(HERE/'doctor_render.py')])
+    command=[sys.executable,'-B',str(HERE/'doctor_render.py')]
+    if os.name=='nt':
+        # PowerShell requires the call operator before quoted executable paths.
+        tool="& "+" ".join("'"+part.replace("'","''")+"'" for part in command)
+    else:
+        tool=shlex.join(command)
     if job.get('insertPolicy')==POLICY:
         check=(f'保留 insertPolicy。核定 ranges 和字幕后，先在本期 video 目录执行 {tool} --outline . ，'
                f'按行号核对全片并编写 visualReview。提交前执行 {tool} --check . 。'

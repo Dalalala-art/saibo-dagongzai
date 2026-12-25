@@ -31,7 +31,9 @@ async function setup({ width, height, editMode, disclaimer, crop, woff }) {
       if (!url) throw Error('素材未就绪');
       // The local decoder already produced RGB samples in the target matrix.
       // Do not turn BT.709 PNGs into a lighter sRGB image a second time.
-      const bytes = Uint8Array.fromBase64(url.slice(url.indexOf(',') + 1));
+      const input = url.slice(url.indexOf(',') + 1);
+      const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(input)
+        : Uint8Array.from(atob(input), c => c.charCodeAt(0));
       const blob = new Blob([bytes], {type: url.slice(5, url.indexOf(';'))});
       im = await createImageBitmap(blob, {colorSpaceConversion: 'none'});
     }
@@ -50,7 +52,7 @@ async function setup({ width, height, editMode, disclaimer, crop, woff }) {
     const size = Math.min(w / 8, h / 3, full ? 29 * fit :
       circle ? clamp(w * .066, 14, 19) : clamp(w * .038, 16, 22));
     c.save();
-    c.font = '500 ' + size + 'px "PingFang SC", sans-serif';
+    c.font = '500 ' + size + 'px "PingFang SC", "Microsoft YaHei", Speech, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const half = c.measureText(text).width / 2;
@@ -334,7 +336,7 @@ async function setup({ width, height, editMode, disclaimer, crop, woff }) {
     c.scale(fit, fit);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '500 27px "PingFang SC", Arial, sans-serif';
+    c.font = '500 27px "PingFang SC", "Microsoft YaHei", Arial, Speech, sans-serif';
     if (lines.some(text => c.measureText(text).width > 994)) {
       throw Error('顶部出处过长，请按书目分为两行或缩写刊名');
     }
@@ -387,7 +389,7 @@ async function setup({ width, height, editMode, disclaimer, crop, woff }) {
       credit(frame.items[0],0,0,W,H,false,true,frame.captionY);
       if (frame.openingAI) {
         c.save();
-        c.font='500 32px "PingFang SC", sans-serif';
+        c.font='500 32px "PingFang SC", "Microsoft YaHei", Speech, sans-serif';
         c.textAlign='left'; c.textBaseline='middle'; c.fillStyle='rgba(255,255,255,.65)';
         c.lineWidth=2.5; c.lineJoin='round'; c.strokeStyle='rgba(0,0,0,.33)';
         c.shadowColor='rgba(0,0,0,.47)'; c.shadowBlur=4; c.shadowOffsetY=2;

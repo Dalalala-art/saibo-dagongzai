@@ -4,7 +4,16 @@ from contextlib import contextmanager
 from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor
 import argparse
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "赛博打工崽" / "workbench"))
+    try:
+        from atlas_kit import win_io as fcntl
+    finally:
+        sys.path.pop(0)
 import hashlib
 import json
 import math
@@ -25,22 +34,23 @@ def report_progress(phase, **measurements):
 
 
 def save_json(path, value):
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                                     prefix=".draft-", delete=False) as handle:
-        pending = Path(handle.name)
-        try:
-            json.dump(value, handle, ensure_ascii=False, indent=2, allow_nan=False)
-            handle.write("\n")
-            handle.flush()
-            os.replace(pending, path)
-        finally:
-            pending.unlink(missing_ok=True)
+    # Windows will not rename an open draft file.
+    draft = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                        prefix=".draft-", delete=False)
+    pending = Path(draft.name)
+    try:
+        with draft:
+            json.dump(value, draft, ensure_ascii=False, indent=2, allow_nan=False)
+            draft.write("\n")
+        os.replace(pending, path)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def source_info(source, packaging_only=False):
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(source)],
-        check=True, capture_output=True, text=True)
+        check=True, capture_output=True, encoding="utf-8")
     media = json.loads(result.stdout)
     video = next((s for s in media["streams"] if s["codec_type"] == "video" and
                   not s.get("disposition", {}).get("attached_pic")), None)
@@ -153,7 +163,7 @@ def prepare_source(project, source, packaging):
 def transcript_for(project_dir, source, signature, prepared=None):
     target = project_dir / "transcript.json"
     if target.is_file():
-        saved = json.loads(target.read_text())
+        saved = json.loads(target.read_text(encoding="utf-8"))
         if saved.get("sourceSha256") != signature or not saved.get("segments"):
             raise ValueError("已有转写的来源或内容不匹配，请使用新工程目录。")
         return saved["segments"]
@@ -170,7 +180,7 @@ def transcript_for(project_dir, source, signature, prepared=None):
         subprocess.run([str(python), str(Path(__file__).resolve()), "--asr-worker",
                         str(pcm), str(model), str(result)], check=True,
                        env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
-        rows = json.loads(result.read_text())
+        rows = json.loads(result.read_text(encoding="utf-8"))
     save_json(target, {"sourceSha256": signature, "timebase": "source_seconds",
                        "audioStream": "0:a:0", "model": str(model), "segments": rows})
     return rows
@@ -185,15 +195,15 @@ def setup(args):
     project.mkdir(parents=True, exist_ok=True)
     with directory_lock(project):
         meta_path = project / "project.json"
-        if not meta_path.exists() and any(f.name != ".DS_Store" for f in project.iterdir()):
+        if not meta_path.exists() and any(f.name not in {".DS_Store", ".setup.lock"} for f in project.iterdir()):
             raise ValueError("目标已有其他文件，请使用独立的新工程目录。")
         packaging = args.packaging_only
         if meta_path.exists():
-            packaging = packaging or json.loads(meta_path.read_text()).get('packagingOnly', False)
+            packaging = packaging or json.loads(meta_path.read_text(encoding="utf-8")).get('packagingOnly', False)
         with prepare_source(project, source, packaging) as (info, prepared):
             duration, signature, fps = info
             if meta_path.exists():
-                meta = json.loads(meta_path.read_text())
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 if meta.get("source") != str(source) or meta.get("sourceSha256") != signature:
                     raise ValueError("此工程绑定了另一份原片，请为当前原片使用独立目录。")
             else:
@@ -242,7 +252,7 @@ def setup(args):
                 with tempfile.NamedTemporaryFile(dir=project, delete=False) as handle:
                     pending = Path(handle.name)
                     from doctor_camera.mixed import project_guide
-                    master = (TEMPLATE / "doctor_camera" / "包装标准.md").read_text()
+                    master = (TEMPLATE / "doctor_camera" / "包装标准.md").read_text(encoding="utf-8")
                     guide_text=project_guide(master,meta.get("mixedVersion"))
                     before,sep,rest=guide_text.partition("<!-- mixed-r2 -->")
                     if sep:
@@ -274,8 +284,7 @@ def setup(args):
         if not modern and not (project / "pages.js").exists():
             with tempfile.NamedTemporaryFile(mode="w", dir=project, delete=False) as handle:
                 handle.write("window.pages = [];\n")
-                handle.flush()
-                os.replace(handle.name, project / "pages.js")
+            os.replace(handle.name, project / "pages.js")
         if not (project / "plan.json").exists():
             captions = [{"start": max(0, seg["start"]), "end": min(duration, seg["end"]),
                          "text": seg["text"]} for seg in rows
@@ -300,7 +309,7 @@ def setup(args):
                         if meta.get("sourceNoteVersion"):
                             plan.update(sourceNoteVersion=meta["sourceNoteVersion"],sourceNotes=[])
             save_json(project / "plan.json", plan)
-        elif args.packaging_only and not json.loads((project / "plan.json").read_text()).get("packagingOnly"):
+        elif args.packaging_only and not json.loads((project / "plan.json").read_text(encoding="utf-8")).get("packagingOnly"):
             raise ValueError("现有工程已经有剪辑计划。请在其副本中指定完整保留区间、原速和原片尾，再启用 packagingOnly。")
     if modern:
         print(f"工程：{project}\n原片转写已就绪，请按原声在 plan.json 中核对字幕、素材和时码。")
@@ -314,7 +323,10 @@ def setup(args):
 
 @contextmanager
 def directory_lock(path):
-    fd = os.open(path, os.O_RDONLY)
+    if os.name == "nt":
+        fd = fcntl.open_read(Path(path) / ".setup.lock", create=True)
+    else:
+        fd = os.open(path, os.O_RDONLY)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield

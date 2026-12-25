@@ -4,7 +4,19 @@ Use the copy of this module inside the current video's atlas_kit.
 Only caller-verified frames count. This module never loads or executes the slot.
 """
 from contextlib import contextmanager
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows, also run directly from a copied Blender kit
+    if __package__:
+        from . import win_io as fcntl
+    else:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            import win_io as fcntl
+        finally:
+            sys.path.pop(0)
 import json
 import os
 from pathlib import Path
@@ -79,7 +91,10 @@ class _Progress:
                 f.write(payload)
             if not self.current():
                 raise RuntimeError("医生任务会话已变更，停止旧批次")
-            tmp.replace(self.cache / "atlas-progress.json")
+            if os.name == "nt":
+                fcntl.publish_status(tmp, self.cache / "atlas-progress.json")
+            else:
+                tmp.replace(self.cache / "atlas-progress.json")
         finally:
             if tmp:
                 tmp.unlink(missing_ok=True)
@@ -109,8 +124,12 @@ def doctor_batch(total):
     # recovery.rendering probes this project's lock, including while we are
     # waiting on another project's shared slot. Keep the inode after close.
     local = config.with_name(".atlas.lock")
-    with open(local, "rb", opener=lambda p, flags: os.open(
-            p, flags | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)) as guard:
+    def open_guard(p, flags):
+        if os.name == "nt":
+            return fcntl.open_read(p, create=True)
+        return os.open(p, flags | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+
+    with open(local, "rb", opener=open_guard) as guard:
         info = os.fstat(guard.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise ValueError("本期三维渲染锁需要独立普通文件")
@@ -133,8 +152,12 @@ def _scheduled(total, config, settings):
         if not slot.is_absolute() or slot.name != "render_slot.py" or slot.is_symlink() or not slot.is_file():
             raise ValueError("三维渲染队列路径无效")
         # The workbench owns this file. Open it only for a kernel lock, never as code.
-        with open(slot, "rb", opener=lambda p, flags: os.open(
-                p, flags | os.O_NOFOLLOW | os.O_NONBLOCK)) as handle:
+        def open_slot(p, flags):
+            if os.name == "nt":
+                return fcntl.open_read(p)
+            return os.open(p, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+        with open(slot, "rb", opener=open_slot) as handle:
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
                 raise ValueError("三维渲染队列需要普通文件")
             announced = False

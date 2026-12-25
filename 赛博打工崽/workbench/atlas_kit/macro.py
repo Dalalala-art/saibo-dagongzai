@@ -4,6 +4,8 @@ Use in an isolated Blender process while building the current scene. Does not sa
 preferences, open a reference file, change the shot's composition or render it.
 """
 
+import sys
+
 REFERENCE_VERSION = "acne-press-20261221"
 SAMPLES = 20
 PATH_SETTINGS = {
@@ -16,6 +18,21 @@ VIEW_SETTINGS = {
     "view_transform": "AgX", "look": "AgX - Medium High Contrast",
     "exposure": 0.14, "gamma": 1.0,
 }
+
+
+def windows_gpu(prefs):
+    """Select a hardware backend in the current Blender process only."""
+    for backend in ("OPTIX", "CUDA", "HIP", "ONEAPI"):
+        try:
+            prefs.compute_device_type = backend
+            prefs.refresh_devices()
+        except (TypeError, RuntimeError):
+            continue
+        if any(device.type == backend for device in prefs.devices):
+            for device in prefs.devices:
+                device.use = device.type == backend
+            return backend
+    return None
 
 
 def apply_macro(scene, *, samples=SAMPLES, metal=True):
@@ -35,7 +52,9 @@ def apply_macro(scene, *, samples=SAMPLES, metal=True):
     for name, value in VIEW_SETTINGS.items():
         setattr(scene.view_settings, name, value)
     backend = "CPU"
-    if metal:
+    if metal and sys.platform == "win32":
+        backend = windows_gpu(bpy.context.preferences.addons["cycles"].preferences) or "CPU"
+    elif metal:
         prefs = bpy.context.preferences.addons["cycles"].preferences
         try:
             prefs.compute_device_type = "METAL"
@@ -47,6 +66,6 @@ def apply_macro(scene, *, samples=SAMPLES, metal=True):
                 for device in prefs.devices:
                     device.use = device.type == "METAL"
                 backend = "METAL"
-    scene.cycles.device = "GPU" if backend == "METAL" else "CPU"
+    scene.cycles.device = "CPU" if backend == "CPU" else "GPU"
     return {"profile": REFERENCE_VERSION, "renderer": "CYCLES",
             "device": backend, "samples": scene.cycles.samples}

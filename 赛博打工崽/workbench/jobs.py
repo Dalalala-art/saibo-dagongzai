@@ -97,6 +97,8 @@ def publication(file, *, apply_tag_rule=False, legacy_snapshot=False):
             re.search(r'[/\\:#＃\x00-\x1f\x7f-\x9f\u2028\u2029]',title) or title.strip() in (".","..")):
         raise ValueError("发布标题须为 1–20 字的单行文字，可作文件名，不含标签")
     title=title.strip()
+    if os.name=="nt" and (Path(title).is_reserved() or any(c in title for c in '<>"|?*') or title.endswith('.')):
+        raise ValueError("请用中文标点并避开系统保留文件名")
     # Only archived snapshots may contain the previous body and ten tags.
     old=(legacy_snapshot and not apply_tag_rule and isinstance(d.get("body"),str)
          and isinstance(tags,list) and len(tags)==10)
@@ -596,7 +598,14 @@ class Store:
             (allow network-inbound (local ip "localhost:*"))
             (allow network-outbound (remote ip "localhost:*"))
         """
-        command=["/usr/bin/sandbox-exec","-p",profile,sys.executable]
+        if os.name=="nt":
+            if not modern:raise ValueError("Windows 不运行旧工程中的外部画页脚本")
+            # Only dispatch the installed data-driven renderer. Ignore modules in the working directory.
+            if any(p.is_symlink() or getattr(p,"is_junction",lambda:False)() for p in directory.rglob("*")):
+                raise ValueError("工程不支持目录联接或符号链接")
+            command=[sys.executable,"-P"]
+        else:
+            command=["/usr/bin/sandbox-exec","-p",profile,sys.executable]
         envelope=None
         if modern:
             command+=["-B",str(HERE/"doctor_render.py"),"--worker",str(directory)]
@@ -606,6 +615,12 @@ class Store:
         with tempfile.TemporaryDirectory(prefix="runtime-",dir=cache) as temp, log.open("w") as output:
             env={**os.environ,"TMPDIR":temp,"PYTHONDONTWRITEBYTECODE":"1","MEDICAL_PENCIL_DATA_ONLY":"1","MEDICAL_WORKBENCH":"1"}
             if modern:env["NODE_PATH"]=str(runtime)
+            if os.name=="nt":
+                env={key:env[key] for key in ("SystemRoot","SYSTEMROOT","WINDIR","USERPROFILE","APPDATA","LOCALAPPDATA",
+                    "PATH","PATHEXT","COMSPEC","NODE_PATH","PLAYWRIGHT_BROWSERS_PATH","MEDICAL_PENCIL_DATA_ONLY",
+                    "MEDICAL_WORKBENCH","CYBERSTUDIO_MEDIA_DIR","CYBERSTUDIO_NODE_MODULES","PYTHONUTF8",
+                    "PYTHONIOENCODING","PYTHONDONTWRITEBYTECODE","PROGRAMFILES","PROGRAMFILES(X86)","NUMBER_OF_PROCESSORS") if key in env}
+                env.update(TEMP=temp,TMP=temp,TMPDIR=temp,PYTHONNOUSERSITE="1",PYTHONPATH=os.pathsep.join([str(HERE),str(template)]))
             child=subprocess.run(command,cwd=directory,env=env,input=envelope,stdout=output,stderr=subprocess.STDOUT)
         if child.returncode:
             with log.open("rb") as output:
@@ -892,7 +907,8 @@ class Store:
                     job.update(status="saving",stage="正在保存素材" if standalone else "正在打包",progress=0,error="");self.persist(job);launch(self.save,job)
             elif action=="open-folder":
                 if job["status"] not in ("saved","finished") or not job.get("archive"):raise ValueError("请先保存")
-                subprocess.run(["/usr/bin/open",str(Path(job["archive"]).parent)],check=True)
+                if os.name=="nt":os.startfile(str(Path(job["archive"]).parent))
+                else:subprocess.run(["/usr/bin/open",str(Path(job["archive"]).parent)],check=True)
             elif action=="finish":
                 if job["status"]=="saved" or (job["status"]=="finished" and job.get("cleanupError")):
                     if not Path(job["archive"]).is_file():raise ValueError("已保存文件不在原位置，请先找回文件")

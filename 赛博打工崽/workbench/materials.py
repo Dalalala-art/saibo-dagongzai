@@ -1,6 +1,7 @@
 """Local opening and revision uploads. Files travel with their project, never as commands."""
 from contextlib import contextmanager
 from pathlib import Path
+import os
 import re
 import shutil
 import subprocess
@@ -40,8 +41,13 @@ def _check_picture(path):
     try:
         if path.suffix=='.heic':
             dst=path.with_suffix('.png')
-            subprocess.run(['/usr/bin/sips','-s','format','png',path,'--out',dst],
-                           capture_output=True,check=True,timeout=60)
+            if os.name=="nt":
+                import pillow_heif
+                from PIL import ImageOps
+                ImageOps.exif_transpose(pillow_heif.open_heif(path).to_pillow()).save(dst)
+            else:
+                subprocess.run(['/usr/bin/sips','-s','format','png',path,'--out',dst],
+                               capture_output=True,check=True,timeout=60)
             path=dst
         frame=subprocess.run(['ffmpeg','-nostdin','-v','error','-protocol_whitelist','file,pipe',
              '-i',path,'-map','0:V:0','-frames:v','1','-vf','scale=2:2','-pix_fmt','rgb24',

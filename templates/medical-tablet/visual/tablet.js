@@ -89,7 +89,7 @@
   function glyph(char){
     if(inkGlyphs.has(char))return inkGlyphs.get(char);
     const N=72,c=buffer(N,N),ctx=c.getContext('2d',{willReadFrequently:true}),used=new Uint8Array(N*N),nbr=[-N,-N+1,1,N+1,N,N-1,-1,-N-1];
-    ctx.font='60px "Kaiti SC","STKaiti","BiauKai","Songti SC",serif';ctx.textAlign='center';ctx.fillText(char,N/2,58);
+    ctx.font='60px "Kaiti SC","STKaiti","BiauKai","Songti SC","KaiTi","SimSun","Microsoft YaHei",Speech,serif';ctx.textAlign='center';ctx.fillText(char,N/2,58);
     const px=ctx.getImageData(0,0,N,N).data;
     for(let i=0;i<used.length;i++)used[i]=px[4*i+3]>55;
     for(let round=0;round<25;round++){

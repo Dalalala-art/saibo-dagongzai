@@ -40,10 +40,38 @@ def _audio(source):
     return levels
 
 
+def _check_face_tracks(frames, stride):
+    """A blink need not cancel a full shot if the face itself stays visible.
+
+    Only corroborate continuously detected, stable rectangles between two
+    eye-pair detections. Never fill missing detections, estimate eyelid detail,
+    or enable brightness adjustment using an uncertain eye position.
+    """
+    anchor = None
+    for i, row in enumerate(frames):
+        if row['people'] != 1 or 'face' not in row or row['delta'][0] > 10:
+            anchor = None
+            continue
+        face = row['face']
+        if face[8] < .65:
+            continue
+        if anchor is not None and 1 < i-anchor <= max(2, 2*stride):
+            span = frames[anchor:i+1]
+            def close(other):
+                return (abs(other[2]-face[2]) < .12*face[2] and
+                        abs(other[0]-face[0]) < .12*face[2] and
+                        abs(other[5]-face[5]) < .12*face[2])
+            if all(close(r['face']) for r in span):
+                for middle in span[1:-1]:
+                    middle['face'][8] = .54
+        anchor = i
+
+
 def _frames(source,width,height,stride,hdr,duration,luma=None):
-    native=Path(__file__).resolve().with_name('observe')
-    if native.is_symlink() or not native.is_file() or not os.access(native,os.X_OK):
-        raise ValueError('缺少工作台本机取景分析器，请恢复 doctor_camera/observe 后重试。')
+    windows=sys.platform=='win32'
+    native=Path(__file__).resolve().with_name('observe_cv.py' if windows else 'observe')
+    if native.is_symlink() or not native.is_file() or (not windows and not os.access(native,os.X_OK)):
+        raise ValueError('缺少工作台本机取景分析器，请恢复对应平台的 doctor_camera 程序后重试。')
     filters=[]
     if hdr in ('arib-std-b67','smpte2084'):
         filters.extend(['zscale=t=linear:npl=100','format=gbrpf32le','zscale=p=bt709',
@@ -54,19 +82,27 @@ def _frames(source,width,height,stride,hdr,duration,luma=None):
     fds=()
     if luma:
         stream,w,h,step=luma
-        fds=(stream.fileno(),)
+        if windows:
+            # Windows subprocesses cannot inherit arbitrary POSIX fds.
+            # A private per-run path keeps both FFmpeg outputs on the same decode.
+            plane_file=str(stream)
+        else:
+            fds=(stream.fileno(),)
+            plane_file=f'pipe:{stream.fileno()}'
         # A second output on the same decoder avoids a second source read.
         cmd.extend(['-map','0:V:0','-an','-vf',
                     f"select='not(mod(n,{step}))',scale={w}:{h}:flags=area:out_range=pc",
                     '-fps_mode','passthrough','-threads','1','-pix_fmt','gray',
-                    '-f','rawvideo',f'pipe:{stream.fileno()}'])
+                    '-f','rawvideo',plane_file])
+    observer=([sys.executable] if windows else [])+[str(native),str(width),str(height),str(stride)]
     with sp.Popen(cmd,stdout=sp.PIPE,pass_fds=fds) as decoder:
         try:
-            result=sp.run([str(native),str(width),str(height),str(stride)],stdin=decoder.stdout,
+            result=sp.run(observer,stdin=decoder.stdout,
                           stdout=sp.PIPE,stderr=sp.PIPE,timeout=max(300,duration*12))
             decoder.stdout.close()
             if result.returncode:
-                raise ValueError('本机人脸与画面检测未完成，请检查 macOS Vision 后重试。'+
+                engine='OpenCV' if windows else 'macOS Vision'
+                raise ValueError(f'本机人脸与画面检测未完成，请检查 {engine} 后重试。'+
                                  result.stderr.decode('utf8','replace')[-400:])
             if decoder.wait(timeout=30):
                 raise ValueError('未完整解码原片用于取景，请检查媒体。')
@@ -77,6 +113,7 @@ def _frames(source,width,height,stride,hdr,duration,luma=None):
     frames=[json.loads(line) for line in result.stdout.splitlines()]
     if not frames or any(v.get('n')!=i for i,v in enumerate(frames)):
         raise ValueError('本机取景分析帧不完整，请重新准备原片。')
+    if windows:_check_face_tracks(frames,stride)
     return frames
 
 
@@ -104,10 +141,18 @@ def prepare(folder,source,sha,fps,duration):
         small_h=min(y,320,max(160,int(math.sqrt(.99*budget*h/(max(1,n)*w)))))
         small_w=max(1,round(small_h*w/h))
         step=max(1,math.ceil(n*small_w*small_h/budget))
-        with tempfile.TemporaryFile(dir=folder) as plane:
-            luma=(plane,small_w,small_h,step)
-            frames=_frames(source,x,y,stride,hdr,duration,luma)
-            mixed_camera.sample(frames,*luma)
+        if sys.platform=='win32':
+            with tempfile.TemporaryDirectory(dir=folder) as temp:
+                target=Path(temp)/'plane.gray'
+                luma=(target,small_w,small_h,step)
+                frames=_frames(source,x,y,stride,hdr,duration,luma)
+                with target.open('rb') as plane:
+                    mixed_camera.sample(frames,plane,small_w,small_h,step)
+        else:
+            with tempfile.TemporaryFile(dir=folder) as plane:
+                luma=(plane,small_w,small_h,step)
+                frames=_frames(source,x,y,stride,hdr,duration,luma)
+                mixed_camera.sample(frames,*luma)
     else:
         frames=_frames(source,x,y,stride,hdr,duration)
     if count not in (None,'N/A') and len(frames)!=int(count):
@@ -119,6 +164,7 @@ def prepare(folder,source,sha,fps,duration):
     if not voice:raise ValueError('缺少可用于节奏分析的原声。')
     data=dict(version=VERSION,sourceSha256=sha,display=[w,h],analysisSize=[x,y],stride=stride,
               voiceStep=.01,voiceDb=voice,frames=frames)
+    if sys.platform=='win32':data['detector']='opencv-haar'
     raw=json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
     with tempfile.NamedTemporaryFile(dir=folder,prefix='.camera-',delete=False) as f:
         tmp=Path(f.name)

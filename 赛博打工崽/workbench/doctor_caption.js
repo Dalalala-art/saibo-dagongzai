@@ -15,7 +15,7 @@ window.doctorType = async function (ctx, width, height, enabled) {
     if (!Number.isFinite(y) || y < 0 || y > 1750) throw Error('请检查口播字幕与人物的取景结果');
     ctx.translate(W / 2, y);
     ctx.scale(fit, fit);
-    ctx.font = '900 78px Speech, "PingFang SC",sans-serif';
+    ctx.font = '900 78px Speech, "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     const m = ctx.measureText(t), anchor = ctx.measureText('就带着一群成年人');
@@ -69,7 +69,7 @@ window.doctorType = async function (ctx, width, height, enabled) {
   const draw = strip.getContext('2d', {willReadFrequently: true});
   draw.textAlign = 'center';
   draw.textBaseline = 'middle';
-  draw.font = '400 ' + (32 * footScale) + 'px "Songti SC","STSong",serif';
+  draw.font = '400 ' + (32 * footScale) + 'px "Songti SC","STSong","SimSun","Microsoft YaHei",Speech,serif';
   await document.fonts.load(draw.font, '医学科普');
   draw.fillStyle = 'rgba(255,255,255,.5)';
   function lettering(y) {
@@ -98,7 +98,7 @@ window.doctorType = async function (ctx, width, height, enabled) {
     ctx.resetTransform();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '400 ' + (32 * footScale) + 'px "Songti SC","STSong",serif';
+    ctx.font = '400 ' + (32 * footScale) + 'px "Songti SC","STSong","SimSun","Microsoft YaHei",Speech,serif';
     ctx.shadowColor = 'rgba(12,19,25,.45)';
     ctx.shadowOffsetY = footScale;
     ctx.shadowBlur = 4 * footScale;

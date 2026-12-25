@@ -128,7 +128,7 @@
     ctx.drawImage(sheet,(W-width)/2+12,163.5,width,height);
     if (!shot.condition) return;
     ctx.fillStyle = creamAtlas ? '#4c413a' : atlas ? '#ffdaa1' : '#675f57';
-    ctx.font = '500 46.5px "Kaiti SC","STKaiti","Songti SC",serif';
+    ctx.font = '500 46.5px "Kaiti SC","STKaiti","Songti SC","KaiTi","SimSun","Microsoft YaHei",Speech,serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(shot.condition,100.5,121.5,W-200);
@@ -139,7 +139,7 @@
     ctx.fillRect(0,1707,W,213);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '400 32px "Songti SC","STSong",serif';
+    ctx.font = '400 32px "Songti SC","STSong","SimSun","Microsoft YaHei",Speech,serif';
     ctx.shadowColor = 'rgba(12,19,25,.45)';
     ctx.shadowOffsetY = 1;
     ctx.shadowBlur = 4;

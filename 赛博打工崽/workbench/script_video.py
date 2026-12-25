@@ -109,7 +109,7 @@ def atlas_execution(directory, style):
     if image:reference+=f' 可结合本地微距图 {image} 检查取景。'
     if scene:reference+=f' {scene} 只在可信、禁用自动脚本的环境中只读观察，不直接输出或换皮交片。'
     return common + f"""本期 referenceVersion={PRESS_VERSION}。{reference}
-默认用 Blender Cycles 制作本期可编辑动画。在本期建景脚本调用 atlas_kit.macro.apply_macro(scene)，按本期输出要求设置画幅与时间线。以原片的 Metal GPU、AgX、20 采样和降噪为试渲起点，依噪点和细线稳定性提高质量。这里的 Metal 是 Cycles 的计算设备。不要套用旧髋关节着色器、默认布景或其病变。必要的替代渲染路径须达到同等构图、受力和材质表现。
+默认用 Blender Cycles 制作本期可编辑动画。在本期建景脚本调用 atlas_kit.macro.apply_macro(scene)，按本期输出要求设置画幅与时间线。用可用的 Cycles 计算设备、AgX、20 采样和降噪为试渲起点，依噪点和细线稳定性提高质量。Apple 设备可用 Metal，Windows 可用 OptiX、CUDA、HIP 或同参数 CPU。不要套用旧髋关节着色器、默认布景或其病变。必要的替代渲染路径须达到同等构图、受力和材质表现。
 明确本期主结构、施力来源或变化诱因、可追踪的解剖位置和结果。接触时两侧形变有先后，有接触影、位移和恢复。由外向内时跟住同一处，逐步让前层让开，内外组织响应同一动作。按题材取舍，不固定挤压、皮肤、剖面或七秒时长。
 先渲最难的接触或转场前中后相邻帧，检查侧面穿插、材质尺度、光向、锚点、焦点与遮挡，修正后再完整渲染。按手机尺寸和原速检查动作因果及内部变化，留可编辑工程与实际复核结果。不得用平面缩放、图片变形或直接切到剖面静帧替代真实立体运动。"""
 

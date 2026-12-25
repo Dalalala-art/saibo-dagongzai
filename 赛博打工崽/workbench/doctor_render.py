@@ -1,5 +1,8 @@
 """Trusted workbench entry point. The editable project supplies JSON and local media, never code."""
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    from atlas_kit import win_io as fcntl
 import json
 import math
 import time
@@ -182,7 +185,14 @@ def decode(file, target, offset, crop, limit, fps, count, camera=False, source_i
     if offset and not picture:args+=['-ss',str(offset)]
     if file.suffix.lower()=='.gif':
         args += ['-ignore_loop','1']
-    args += ['-i',str(file),'-an','-vf',','.join(vf),'-frames:v',str(total),'-threads','2']
+    graph=','.join(vf)
+    if len(graph)>16000:
+        filters=target/'extract.ffgraph'
+        filters.write_text(graph,encoding='utf-8')
+        graph_args=['-/filter:v',str(filters.resolve())]
+    else:
+        graph_args=['-vf',graph]
+    args += ['-i',str(file),'-an',*graph_args,'-frames:v',str(total),'-threads','2']
     if source_ids is not None or partial:args+=['-fps_mode','passthrough']
     # PNG compression affects only intermediate storage, never the decoded pixels.
     args+=['-compression_level','1','-start_number','0',str(target/'%07d.png')]
@@ -363,7 +373,7 @@ def compose(folder,source,plan,work,checks=None,*,store=None,clock=None):
         layers.append(Path(unique[key]['out']))
     manifest=work/'layers.json'
     manifest.write_text(json.dumps(dict(width=width,height=height,editMode=mode,frames=list(unique.values()),
-       font=str(folder/'speech.woff'),crop=plan.get('crop'),disclaimer=plan['disclaimer']),ensure_ascii=False))
+       font=str(folder/'speech.woff'),crop=plan.get('crop'),disclaimer=plan['disclaimer']),ensure_ascii=False),encoding='utf-8')
     sp.run(['node',HERE/'doctor_layers.cjs',manifest],check=True)
     return layers
 

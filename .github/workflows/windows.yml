@@ -44,3 +44,17 @@ jobs:
           & "$dir\codex\codex.exe" --version
           if ($LASTEXITCODE) {throw 'Codex error'}
           & "$dir\node\node.exe" --version
+      - name: Compile Windows installer
+        shell: pwsh
+        run: ./windows/package.ps1
+      - name: Install, start, render, reopen and uninstall
+        shell: pwsh
+        run: ./windows/verify.ps1
+      - name: Save verified installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaiboStudio-win-x64
+          path: D:/dist/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

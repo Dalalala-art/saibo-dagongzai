@@ -8,7 +8,7 @@ import tempfile
 
 
 def prepare(folder):
-    plan = json.loads(Path("plan.json").read_text())
+    plan = json.loads(Path("plan.json").read_text(encoding="utf-8"))
     width, height, fps = (plan[key] for key in ("width", "height", "fps"))
     count = plan["seconds"] * fps
     clip = Path("output.mp4")

@@ -521,3 +521,16 @@ dialog.revision-panel { max-height: calc(100dvh - 32px); overflow-y: auto; }
 #beat-review p{margin:4px 0}#beat-review small{display:block;margin-top:6px;color:#465b56}
 .beat-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .beat-actions audio{height:36px;width:min(100%,310px)}
+
+.win-setup{padding:16px 20px;margin:0 0 22px;border:1px solid #d4e3fc;background:#f5f8ff;color:#223657;border-radius:16px;font-size:14px}
+.win-setup summary{cursor:pointer;font-weight:650}
+.win-setup p{font-size:13px;margin:12px 0;line-height:1.6}
+.win-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:9px 0;border-top:1px solid #dce5f5}
+.win-row span:first-child{width:115px;font-weight:600}
+.win-hint{color:#53637b;font-size:13px;flex:1 1 140px}
+.win-ready{color:#16734d}
+.win-setup button{padding:7px 12px;border-radius:9px;border:1px solid #b1cdfa;background:white;color:#064eb5;font-size:13px;cursor:pointer}
+.win-setup button:disabled{opacity:.6}
+.win-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.win-error{color:#b23424}
+.win-error:empty{display:none}

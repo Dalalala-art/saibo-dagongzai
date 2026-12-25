@@ -2,7 +2,10 @@
 All counters describe work reported by the worker, never a percentage of the job.
 """
 from contextlib import contextmanager
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    from atlas_kit import win_io as fcntl
 import json
 import math
 import os
@@ -29,7 +32,10 @@ def atomic_json(path, data):
         try:
             json.dump(data,f,ensure_ascii=False,allow_nan=False,separators=(',',':'))
             f.close()
-            tmp.replace(path)
+            if os.name == "nt":
+                fcntl.publish_status(tmp, path)
+            else:
+                tmp.replace(path)
         finally:
             tmp.unlink(missing_ok=True)
 

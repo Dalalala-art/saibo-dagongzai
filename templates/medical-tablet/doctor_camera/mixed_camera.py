@@ -17,7 +17,7 @@ def capture(folder, transfer):
     if not project.is_file() or transfer not in (None,'unknown','bt709','smpte170m','iec61966-2-1'):
         return False
     import json
-    meta=json.loads(project.read_text())
+    meta=json.loads(project.read_text(encoding="utf-8"))
     return meta.get('mixedRevision')==REVISION and meta.get('mixedVersion')==MIXED_VERSION
 
 

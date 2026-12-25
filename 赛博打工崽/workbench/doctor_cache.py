@@ -70,18 +70,34 @@ def runtime():
         for rel in ('playwright/package.json','playwright-core/browsers.json','playwright/index.js'):
             p=root/rel
             if p.is_file():hosts.append([file_id(p),digest(p)])
-    for root in (Path.home()/'Library/Caches/ms-playwright',Path.home()/'.cache/ms-playwright'):
-        for binary in sorted(root.glob('chromium_headless_shell-*/*/chrome-headless-shell')):
-            if binary.is_file():hosts.append(file_id(binary))
-    hosts.append(os.environ.get('PLAYWRIGHT_BROWSERS_PATH'))
-    fonts=[Path('/System/Library/Fonts/Supplemental/Songti.ttc'),
-           Path('/System/Library/Fonts/PingFang.ttc')]
-    fonts+=sorted(Path('/System/Library/AssetsV2').glob('com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc'))
+    if os.name=='nt':
+        local=Path(os.getenv('LOCALAPPDATA',Path.home()/'AppData/Local'))
+        browser_roots=[local/'ms-playwright']
+        folders=[Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts',
+                 local/'Microsoft/Windows/Fonts']
+        fonts=[]
+        system=str(sys.getwindowsversion())
+    else:
+        browser_roots=[Path.home()/'Library/Caches/ms-playwright',Path.home()/'.cache/ms-playwright']
+        folders=[Path.home()/'Library/Fonts',Path('/Library/Fonts')]
+        fonts=[Path('/System/Library/Fonts/Supplemental/Songti.ttc'),
+               Path('/System/Library/Fonts/PingFang.ttc')]
+        fonts+=sorted(Path('/System/Library/AssetsV2').glob('com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc'))
+        system=os.uname().version
+    custom=os.environ.get('PLAYWRIGHT_BROWSERS_PATH')
+    if custom:
+        browser_roots.append(prefix/'playwright-core/.local-browsers' if custom=='0' else Path(custom))
+    for root in browser_roots:
+        for pattern in ('chromium_headless_shell-*/*/chrome-headless-shell*',
+                        'chromium_headless_shell-*/*/headless_shell*','chromium-*/*/chrome.exe'):
+            for binary in sorted(root.glob(pattern)):
+                if binary.is_file():hosts.append(file_id(binary))
+    hosts.append(custom)
     # Font registration and fallback can change without a browser or code update.
-    for where in (Path.home()/'Library/Fonts',Path('/Library/Fonts')):
+    for where in folders:
         try:fonts.extend(sorted(f for f in where.iterdir() if f.is_file()))
         except OSError:pass
-    return identity([os.uname().version,sys.version,host,hosts,
+    return identity([system,sys.version,host,hosts,
                      [[p.name,digest(p)] for p in code],[file_id(f) for f in fonts if f.is_file()]])
 
 

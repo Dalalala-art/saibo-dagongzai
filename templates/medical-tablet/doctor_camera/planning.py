@@ -40,10 +40,12 @@ def resolve(folder,meta,plan,clock,speech):
     if camera and bands:
         camera.update(lift=0,reason='原片已有字幕，保留原光线')
     crops=solve_windows(windows,width,frames,bands,plan,times)
-    transcript=json.loads((folder/'transcript.json').read_text())
+    transcript=json.loads((folder/'transcript.json').read_text(encoding="utf-8"))
     if transcript.get('sourceSha256')!=meta['sourceSha256']:
         raise ValueError('原片与本工程逐词转写不符，请先检查换源或重新转写。')
     accents,notes=moves(plan,raw,transcript,speech,times,pts,frames,width,scenes,layout)
+    if raw.get('detector')=='opencv-haar':
+        notes.append('本期由本地 OpenCV 估计人脸、手势范围和原字。侧脸、遮挡、手部演示和小字需复看，必要时用 framing.protect 或 textBands 保护。')
     if any(s['lock'] for s in scenes):
         notes.extend(f'{times[s["first"]]:.2f}s 原景 · {s["lock"]}' for s in scenes if s['lock'])
     cover=set()

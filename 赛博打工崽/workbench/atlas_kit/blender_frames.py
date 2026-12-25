@@ -8,7 +8,19 @@ Only a successful invocation without --frames verifies the complete sequence.
 """
 import argparse
 from contextlib import nullcontext
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows, also run directly from a copied Blender kit
+    if __package__:
+        from . import win_io as fcntl
+    else:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            import win_io as fcntl
+        finally:
+            sys.path.pop(0)
 import hashlib
 import json
 import os
@@ -68,6 +80,15 @@ def devices(scene, doctor=False):
     if scene.cycles.device == "CPU":
         return ["CPU", platform.machine()]
     prefs = bpy.context.preferences.addons["cycles"].preferences
+    if sys.platform == "win32":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            from macro import windows_gpu
+        finally:
+            sys.path.pop(0)
+        backend = windows_gpu(prefs)
+        require(backend, "本期保存的是 GPU 工程，本机未检测到匹配的 Cycles 加速设备")
+        return [backend, *(d.id for d in prefs.devices if d.use)]
     # The .blend stores GPU/CPU, not preferences. A factory startup can lose
     # the Metal selection made by apply_macro. Never change the project to CPU.
     if doctor and prefs.compute_device_type != "METAL":

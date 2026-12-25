@@ -22,7 +22,7 @@ RHYTHM = 'doctor-rhythm-20261222'
 
 def _run(*args, cwd=None, capture=False):
     result = subprocess.run(list(map(str, args)), cwd=cwd, stdout=subprocess.PIPE if capture else None,
-                            stderr=subprocess.PIPE, text=True)
+                            stderr=subprocess.PIPE, encoding='utf-8', errors='replace')
     if result.returncode:
         raise ValueError(f"{args[0]} 处理失败，未替换成片。{result.stderr.strip()[-1100:]}")
     return result.stdout
@@ -372,10 +372,26 @@ def _layers(work, layers, t):
                     or struct.unpack('>II',h[16:24]) != (t.width,t.height)):
                 raise ValueError(f'第 {i+1} 帧需要 {t.width}×{t.height} 带透明通道的 PNG')
             checked.add(p)
-        name = str(p).replace("'", "'\\''")
+        # ffconcat resolves relative names from the manifest directory. Keep
+        # drive letters and Windows backslashes out of its URL parser.
+        try:
+            name = Path(os.path.relpath(p, work)).as_posix()
+        except ValueError:  # A caller provided layers on another drive.
+            name = 'file:' + p.as_posix()
+        name = name.replace("'", "'\\''")
         us = round(pts[j]*t.tick*1000000) - round(pts[i]*t.tick*1000000)
         lines.extend([f"file '{name}'", f'option framerate {1/t.tick}', f'duration {us/1e6:.6f}'])
-    (work/'layers.ffconcat').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    (work/'layers.ffconcat').write_text('\n'.join(lines)+'\n',encoding='utf-8',newline='\n')
+
+
+def _graph_args(work, name, graph):
+    # Windows limits the *whole* process command line to 32767 UTF-16
+    # characters. Put long edits on disk, for audio as well as for video.
+    if os.name == 'nt' or len(graph) > 62000:
+        path = work/(name+'.ffgraph')
+        path.write_text(graph,encoding='utf-8')
+        return ['-/filter_complex',path.name]
+    return ['-filter_complex',graph]
 
 
 def camera_filter(framing):
@@ -493,11 +509,7 @@ def _encode(work, source, t, bitrate, stage, name, progress=None):
     else:
         opts.extend(['-x264-params',params,'-pass',stage,'-passlogfile','rate','-fastfirstpass',0])
     path=work/name
-    graph=_graph(t)
-    graph_args=['-filter_complex',graph]
-    if len(graph)>62000:
-        (work/'composite.ffgraph').write_text(graph,encoding='utf-8')
-        graph_args=['-filter_complex_script','composite.ffgraph']
+    graph_args=_graph_args(work,'composite',_graph(t))
     runs=_runs(t.cuts)
     inputs=['-noautorotate','-threads',max(1,4//len(runs)),'-i',source]*len(runs)
     args=[*inputs,'-threads',2,'-f','concat','-safe',0,
@@ -560,7 +572,7 @@ def _mux(work, source, picture, t, out, plan):
             inputs.extend(['-map',f'[out{j}]', f'-c:a:{j}',a['codec_name'], f'-ar:a:{j}',rate])
             if a['codec_name'] in ('mp3','aac','ac3') and a.get('bit_rate'):
                 inputs.extend([f'-b:a:{j}', int(a['bit_rate'])])
-        if chains:inputs.extend(['-filter_complex',';'.join(chains)])
+        if chains:inputs.extend(_graph_args(work,'audio',';'.join(chains)))
     inputs.extend(['-map_metadata','1','-video_track_timescale',t.tick.denominator,
                    '-movie_timescale',math.lcm(hz,t.tick.denominator) if math.lcm(hz,t.tick.denominator)<2**31 else hz,'-movflags','+faststart','-strict','unofficial'])
     if plan.get('credits'):

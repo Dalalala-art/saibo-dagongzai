@@ -36,6 +36,11 @@ Original data and current terms: https://dbarchive.biosciencedbc.jp/en/bodyparts
 
 @contextmanager
 def directory(path):
+    if os.name == "nt":
+        from atlas_kit import win_io
+        with win_io.directory(path) as folder:
+            yield folder
+        return
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         yield fd
@@ -45,7 +50,11 @@ def directory(path):
 
 def read_file(folder, name, limit):
     try:
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+        if os.name == "nt":
+            from atlas_kit import win_io
+            fd = win_io.open_read(folder / name)
+        else:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
     except FileNotFoundError:
         return None
     with os.fdopen(fd, "rb") as f:
@@ -116,7 +125,11 @@ def prepare(src, cache, parts, docs, ids, offline):
 
     def stage(name, data):
         temp = ".atlas-" + secrets.token_hex(12)
-        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=src)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        if os.name == "nt":
+            fd = os.open(src / temp, flags | os.O_BINARY, 0o600)
+        else:
+            fd = os.open(temp, flags, 0o600, dir_fd=src)
         staged[name] = temp
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -142,10 +155,17 @@ def prepare(src, cache, parts, docs, ids, offline):
             for sid, origin in pool.map(fetch, missing):
                 print(sid, origin, parts[sid][0], "校验通过")
         for name, temp in staged.items():
-            os.link(temp, name, src_dir_fd=src, dst_dir_fd=src, follow_symlinks=False)
+            if os.name == "nt":
+                # Windows rename is non-replacing, including on volumes without hard links.
+                (src / temp).rename(src / name)
+            else:
+                os.link(temp, name, src_dir_fd=src, dst_dir_fd=src, follow_symlinks=False)
     finally:
         for temp in staged.values():
-            os.unlink(temp, dir_fd=src)
+            if os.name == "nt":
+                (src / temp).unlink(missing_ok=True)
+            else:
+                os.unlink(temp, dir_fd=src)
 
 
 def main():

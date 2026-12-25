@@ -1,5 +1,5 @@
 (() => {
-  const font = '900 59px Speech,"PingFang SC","Hiragino Sans GB","Songti SC",sans-serif';
+  const font = '900 59px Speech,"PingFang SC","Hiragino Sans GB","Songti SC","Microsoft YaHei",sans-serif';
   const maxWidth = 912;
   const closingMark = /^[，。？！、：；,.!?：；）】》]/u;
   const measureUnit = /[A-Za-z0-9./%–-]/u;

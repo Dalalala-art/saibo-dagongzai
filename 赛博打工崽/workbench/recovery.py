@@ -1,5 +1,8 @@
 """Resume a confirmed failed model turn, never infer a failure from a quiet process."""
-import fcntl
+try:
+    import fcntl
+except ModuleNotFoundError:  # Windows
+    from atlas_kit import win_io as fcntl
 import hashlib
 import json
 import math
@@ -77,6 +80,23 @@ def routed(info):
 
 
 def probe():
+    if sys.platform == "win32":
+        # Check local network status without an HTTP request. The difference
+        # between uptime and awake time changes across sleep/resume.
+        import ctypes as ct
+        try:
+            flags = ct.c_ulong()
+            if not ct.WinDLL("wininet").InternetGetConnectedState(ct.byref(flags), 0):
+                return WAIT_NET, None
+            kernel = ct.WinDLL("kernel32")
+            kernel.GetTickCount64.restype = ct.c_ulonglong
+            awake = ct.c_ulonglong()
+            if not kernel.QueryUnbiasedInterruptTime(ct.byref(awake)):
+                return WAIT_WAKE, None
+            suspended_ms = kernel.GetTickCount64() - awake.value // 10000
+            return "", "awake-" + str(round(suspended_ms / 1000))
+        except (AttributeError, OSError):
+            return WAIT_NET, None
     if sys.platform != "darwin":
         return WAIT_WAKE, None
     def query(*args):
@@ -132,7 +152,7 @@ def resources(directory, source, check_hash=False):
                     meta = directory.parent / "video" / "project.json"
                     if not meta.is_file() or meta.is_symlink():
                         raise ValueError("无法核对原片记录，已停止自动重连，请先检查原工程。")
-                    expected = json.loads(meta.read_text()).get("sourceSha256")
+                    expected = json.loads(meta.read_bytes()).get("sourceSha256")
                     if not expected:
                         raise ValueError("原工程缺少原片校验记录，已停止自动重连。")
                     f.seek(0)

@@ -30,6 +30,8 @@ def validate_scene():
 
 
 def produce(args, tmp):
+    if os.name == "nt":
+        raise ValueError("独立 Metal 渲染仅限 macOS，Windows 请用同质量参数的 Blender Cycles 工程")
     plan = json.loads(Path("plan.json").read_text())
     w, h, fps = plan["width"], plan["height"], plan["fps"]
     frames = plan["seconds"] * fps

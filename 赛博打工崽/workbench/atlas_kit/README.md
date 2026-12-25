@@ -14,9 +14,9 @@ from atlas_kit.macro import apply_macro
 print(apply_macro(bpy.context.scene))  # 可按需要增加 samples
 ```
 
-本机首选 Cycles 的 Metal GPU。AgX 中高反差，曝光 +0.14，20 次固定采样、降噪与固定种子。示例焦距 98 mm、9 叶片，景深随推进调整。焦距、灯位、散射和对焦距离须按新场景尺度确定。保留 100% 正式渲染尺寸，如组织细线或景深有噪点则提高采样。独立片按本期规格输出，可参考 BT.709、H.264、CRF 15，无字无声。医生演示不把参考片调色应用于医生原片。
+macOS 首选 Cycles 的 Metal GPU。Windows 使用 Blender 5.2+，按可用设备选择 OptiX、CUDA、HIP 或 oneAPI。建景时无兼容显卡可按相同参数使用 CPU。若工程已指定 GPU 但环境缺少兼容设备，先处理设备问题再续渲。AgX 中高反差，曝光 +0.14，20 次固定采样、降噪与固定种子。示例焦距 98 mm、9 叶片，景深随推进调整。焦距、灯位、散射和对焦距离须按新场景尺度确定。保留 100% 正式渲染尺寸，如组织细线或景深有噪点则提高采样。独立片按本期规格输出，可参考 BT.709、H.264、CRF 15，无字无声。医生演示不把参考片调色应用于医生原片。
 
-后面的独立 Metal 工具用于已有该管线的任务和适合体数据的专项镜头。使用 Cycles 的 Metal GPU 无需编写 scene.metal。
+后面的独立 Metal 工具仅限 macOS，用于已有该管线的任务和适合体数据的专项镜头。使用 Cycles 的 Metal GPU 无需编写 scene.metal。
 
 ## 独立素材审片
 
@@ -37,7 +37,7 @@ print(apply_macro(bpy.context.scene))  # 可按需要增加 samples
 
 ## Blender 自包含工程
 
-已有动画、材质、光照与相机时，优先用同一后台进程批量渲染。大场景建模、修改材质和试镜期间保持原有工作方式，灰模和低采样帧不可混入正片。对已打包、无脚本和外置依赖的单场景 Cycles 工程，可运行下例。尺寸、样本数和帧号按工程实际填写。示例使用 macOS 的默认安装路径，按实际安装位置替换可执行文件路径。
+已有动画、材质、光照与相机时，优先用同一后台进程批量渲染。大场景建模、修改材质和试镜期间保持原有工作方式，灰模和低采样帧不可混入正片。对已打包、无脚本和外置依赖的单场景 Cycles 工程，可运行下例。尺寸、样本数和帧号按工程实际填写。示例使用 macOS 的默认安装路径，按实际安装位置替换可执行文件路径。Windows 请改用实际的 blender.exe 路径，用工作台自带的 Python 解释器执行其他 Python 脚本。
 
 ```
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 -P atlas_kit/blender_frames.py -- --final --size 1080x1920 --samples 20 --frames 1,36,72
