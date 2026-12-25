@@ -1,7 +1,13 @@
 name: macOS installers
 on:
   push:
-    branches: [macos-v1.2.0]
+    branches: ['desktop-v*']
+    paths-ignore:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+      - '.github/workflows/publish-*.yml'
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,6 +55,8 @@ jobs:
         run: |
           /bin/bash install/test-macos.sh
           /bin/bash install/macos.sh --platform
+      - name: Test updater and local job retention
+        run: '"$STUDIO_RUNTIME/python/bin/python3" -B tests/updates.py'
       - name: Build and verify disk image
         run: bash macos/package.sh
       - name: Test installed app, video pipeline and native window

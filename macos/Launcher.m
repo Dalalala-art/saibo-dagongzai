@@ -126,14 +126,31 @@ static BOOL videoURL(NSURL *url) {
     NSMutableDictionary *env=[NSProcessInfo.processInfo.environment mutableCopy];
     [env removeObjectsForKeys:@[@"PYTHONHOME",@"PYTHONPATH",@"VIRTUAL_ENV"]];
     env[@"PYTHONNOUSERSITE"]=@"1";
+    NSURL *approval=[dataRoot URLByAppendingPathComponent:
+        [@"apply-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    env[@"SAIBO_LAUNCHER_PID"]=@(NSProcessInfo.processInfo.processIdentifier).stringValue;
+    env[@"SAIBO_UPDATE_APPROVAL"]=approval.path;
     task.environment=env;
     task.standardInput=NSFileHandle.fileHandleWithNullDevice;
     task.standardOutput=handle;
     task.standardError=handle;
     task.terminationHandler=^(NSTask *finished){
         dispatch_async(dispatch_get_main_queue(),^{
-            if (self.backend==finished)
-                [self fail:@"本机服务已退出。请检查是否有其他工作台占用 4899 端口。\n日志位于 ~/Library/Application Support/SaiboStudio/launcher.log"];
+            if (self.backend!=finished) return;
+            if (!self.smokeTest && finished.terminationReason==NSTaskTerminationReasonExit &&
+                finished.terminationStatus==77) {
+                // Only a prepared update exits with 77. A crash or an ordinary quit
+                // must never authorize a staged helper to replace the app.
+                NSData *ack=[@"approved" dataUsingEncoding:NSUTF8StringEncoding];
+                if (![ack writeToURL:approval options:NSDataWritingWithoutOverwriting error:nil]) {
+                    [self fail:@"无法确认更新，已保留当前版本。请检查用户数据目录权限。"];
+                    return;
+                }
+                self.backend=nil;
+                [NSApp terminate:nil];
+                return;
+            }
+            [self fail:@"本机服务已退出。请检查是否有其他工作台占用 4899 端口。\n日志位于 ~/Library/Application Support/SaiboStudio/launcher.log"];
         });
     };
     BOOL launched=[task launchAndReturnError:&error];
@@ -257,7 +274,18 @@ static BOOL videoURL(NSURL *url) {
     if (!self.backend.running || !localOrigin(view.URL)) return;
     [self.spinner stopAnimation:nil];
     if (self.smokeTest) [self checkInterface:self.backend];
-    else self.ready=YES;
+    else if (!self.ready) {
+        self.ready=YES;
+        NSString *probe=NSProcessInfo.processInfo.environment[@"SAIBO_UPDATE_PROBE"];
+        if (probe && [[NSUUID alloc] initWithUUIDString:probe]) {
+            NSFileManager *fm=NSFileManager.defaultManager;
+            NSURL *support=[fm URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+            NSURL *receipt=[support URLByAppendingPathComponent:
+                [@"SaiboStudio/ready-" stringByAppendingString:probe]];
+            [@(NSProcessInfo.processInfo.processIdentifier).stringValue writeToURL:receipt
+                atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
+    }
 }
 - (void)webView:(WKWebView *)view didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if (error.code!=NSURLErrorCancelled) [self fail:error.localizedDescription];

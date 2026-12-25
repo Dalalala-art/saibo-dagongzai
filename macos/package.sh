@@ -15,9 +15,10 @@ python="$studio/runtime/python/bin/python3"
 plutil -lint "$app/Contents/Info.plist"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 dmg="SaiboStudio-$version-macOS-$STUDIO_ARCH.dmg"
-for bin in "$app/Contents/MacOS/SaiboStudio" "$studio/templates/medical-tablet/doctor_camera/observe" "$studio/runtime/metal/render" "$python" "$studio/runtime/node/bin/node" "$studio/runtime/codex/codex"; do
+for bin in "$app/Contents/MacOS/SaiboStudio" "$studio/templates/medical-tablet/doctor_camera/observe" "$studio/runtime/metal/render" "$studio/runtime/updater/ApplyUpdate" "$python" "$studio/runtime/node/bin/node" "$studio/runtime/codex/codex"; do
     lipo "$bin" -verify_arch "$STUDIO_ARCH"
 done
+codesign --force --sign - "$studio/runtime/updater/ApplyUpdate"
 codesign --force --sign - "$app"
 codesign --verify --strict --verbose=2 "$app"
 ln -s /Applications "$image/Applications"

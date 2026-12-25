@@ -30,7 +30,7 @@ function setupUpdates(){
     entry.setAttribute('aria-label',label);
     entry.title=available?'查看版本 '+version+' 的更新说明':label;
     entry.classList.toggle('available',available);
-    const heading=changed()?'工作台已更新':expired?'工作台已重启':disconnected?'正在等待工作台重启':
+    const heading=changed()?'工作台已更新':expired?'页面会话已变更':disconnected?'正在重新连接工作台':
       request==='install'?'正在准备更新':checking?headings.checking:headings[phase];
     $('update-heading').textContent=heading+(available?' '+version:'');
     detail('update-version','当前版本 '+current+' · '+platform+(available&&total?' · '+size(total):''));
@@ -39,7 +39,7 @@ function setupUpdates(){
     if(changed()||expired)text='请切换到新窗口，或刷新此页后继续使用。';
     else if(request==='check')text='正在获取适合这台电脑的版本…';
     else if(request==='install')text='正在准备下载…';
-    else if(disconnected)text='正在重新连接工作台，请勿重复安装。';
+    else if(disconnected)text='更新过程中连接中断，正在核对安装状态，请勿重复安装。';
     else if(cancelSent||request==='cancel')text='正在取消下载…';
     detail('update-message',text);
     detail('update-notes',available?notes||'':'');
@@ -90,13 +90,14 @@ function setupUpdates(){
       }
       const next=await api('/api/update',options);
       if(!next?.current||!Object.hasOwn(headings,next.phase))throw new Error('无效的更新状态');
+      if(busy()&&next.phase==='idle'&&next.current===initial)expired=true;
       state=config.update=next;
       disconnected=0;
       cancelSent=next.phase==='downloading'&&(cancelSent||command==='cancel');
     }catch(e){
       if(e.status===403){
         expired=true;
-      }else if(busy()&&(!e.status||command==='cancel')){
+      }else if(busy()&&(!command||!e.status||e.status>=500||command==='cancel')){
         // An installer may already have stopped the old server. Read until the
         // new instance answers and never replay the installation request.
         if(!disconnected)disconnected=Date.now();
@@ -117,7 +118,8 @@ function setupUpdates(){
   entry.hidden=false;
   entry.onclick=()=>{
     if(!dialog.open)dialog.showModal();
-    if(state.phase!=='available'&&!busy()&&state.phase!=='checking')sync('check');
+    if(state.phase==='available'&&problem)sync();
+    else if(state.phase!=='available'&&!busy()&&state.phase!=='checking')sync('check');
     else draw();
   };
   close.onclick=()=>dialog.close();

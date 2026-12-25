@@ -69,8 +69,8 @@ function Test-Handoff([string]$Data, [int]$Code, [int]$ExpectedExit) {
 Set-Content "$stage\$name" 'bad digest'
 Test-Handoff $line 0 3
 Test-Handoff "$line`n$line" 77 1
-Test-Handoff $line.Replace($nonce,'..\outside') 77 1
-Test-Handoff $line.Replace($version,$from) 77 1
+Test-Handoff ($line.Replace($nonce,'..\outside')) 77 1
+Test-Handoff ($line.Replace($version,$from)) 77 1
 Test-Handoff $line 77 1
 Copy-Item -LiteralPath $Setup -Destination "$stage\$name" -Force
 Test-Handoff $line 77 0

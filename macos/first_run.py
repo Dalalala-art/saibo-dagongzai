@@ -103,7 +103,7 @@ def auth_session(directory):
             session.pipe = proc
             threading.Thread(target=session.read, args=(proc, session.events), daemon=True).start()
             if not session.call("initialize", {"clientInfo": {
-                    "name": "saibo-studio", "title": "Studio", "version": "1.2.0"}}, timeout=35):
+                    "name": "saibo-studio", "title": "Studio", "version": "1.3.0"}}, timeout=35):
                 raise RuntimeError("Codex 初始化失败")
             session.write({"method": "initialized", "params": {}})
             yield session

@@ -16,7 +16,7 @@ ditto "$mount/赛博打工崽.app" "$app"
 hdiutil detach -quiet "$mount"
 trap - EXIT
 source install/macos.sh
-verify_app "$app" 1.2.0 "$STUDIO_ARCH"
+verify_app "$app" 1.3.0 "$STUDIO_ARCH"
 cd "$app/Contents/Resources/studio"
 python="$PWD/runtime/python/bin/python3"
 "$python" -B tests/smoke.py
@@ -29,3 +29,7 @@ if ! "$python" -I -B -c 'import sys,subprocess;subprocess.run([sys.argv[1],"--sm
 fi
 codesign --verify --strict --verbose=2 "$app"
 echo "Verified relocated app on $STUDIO_ARCH and sealed resources after launch."
+# Only temporary applications on the hosted runner. No system installation.
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    "$python" -I -B macos/test_update.py
+fi
