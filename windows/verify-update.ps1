@@ -46,7 +46,7 @@ $job = [guid]::NewGuid().ToString('N')
 $checks = @{}
 foreach ($path in @("jobs\jobs\$job\state.json",'jobs\uploads\fixture\source.dat','exports\saved.dat',
         'media\doctor_bgm\user-track.dat','media\doctor_sfx\user-sfx.dat','tools\keep.dat',
-        'models\keep.dat','审片沉淀.md')) {
+        'models\keep.dat')) {
     $dest = Join-Path $HomeDir $path
     New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
     if (Test-Path -LiteralPath $dest) { throw "Unexpected preexisting file $path" }
@@ -56,6 +56,11 @@ foreach ($path in @("jobs\jobs\$job\state.json",'jobs\uploads\fixture\source.dat
     Set-Content -LiteralPath $dest -Encoding utf8NoBOM -Value $text
     $checks[$dest] = (Get-FileHash -Algorithm SHA256 -LiteralPath $dest).Hash
 }
+$legacy = Join-Path $Root '赛博打工崽\审片沉淀.md'
+New-Item -ItemType Directory -Path (Split-Path $legacy) -Force | Out-Null
+Set-Content -LiteralPath $legacy -Encoding utf8NoBOM -Value '用户旧版审片配置'
+$checks[$legacy] = (Get-FileHash -LiteralPath $legacy).Hash
+$checks[(Join-Path $HomeDir '审片沉淀.md')] = $checks[$legacy]
 function Test-Handoff([string]$Data, [int]$Code, [int]$ExpectedExit) {
     $env:TEST_HANDOFF = $Data
     $env:TEST_EXIT = [string]$Code
@@ -96,3 +101,5 @@ foreach ($file in $checks.Keys) {
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $checks[$file]) { throw "Changed user file $file" }
 }
 Write-Host "PASS: fixture $from to packaged $version, job handoff, guards, update, health, restart, data retention"
+Set-Content -LiteralPath "$HomeDir\审片沉淀.md" -Encoding utf8NoBOM -Value '新版审片配置'
+Write-Host 'Legacy review migrated without changing original'

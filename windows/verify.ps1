@@ -41,6 +41,13 @@ Set-Location 'D:\'
 Set-Content "$homeDir\jobs\persistence.check" 'retained'
 Install-Release
 Invoke-DesktopTest
+if ((Get-Content -LiteralPath "$homeDir\审片沉淀.md" -Raw).Trim() -ne '新版审片配置') {throw 'User review preferences overwritten'}
+Write-Host 'Windows upgrade preserved existing review preferences across restarts'
+# The synthetic old file is not owned by Inno. Remove our known fixture only,
+# so the pre-existing uninstall test can also assert the program folder is gone.
+$fixturePath = Join-Path $root '赛博打工崽\审片沉淀.md'
+if ((Get-Content -LiteralPath $fixturePath -Raw).Trim() -ne '用户旧版审片配置') {throw 'Unexpected fixture change'}
+Remove-Item -LiteralPath $fixturePath
 $unins=Start-Process "$root\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if ($unins.ExitCode -or (Test-Path "$root\SaiboStudio.exe") -or !(Test-Path "$homeDir\jobs\persistence.check")) {throw 'Uninstall or data retention failed'}
 Write-Host 'Installation, repair and uninstall retention OK'

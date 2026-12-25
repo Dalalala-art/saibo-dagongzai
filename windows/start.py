@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "赛博打工崽/workbench"
@@ -12,6 +13,30 @@ BIN = HOME / "tools/ffmpeg-9.1"
 MODEL = HOME / "models/large-v3"
 
 
+def import_legacy_review():
+    # Version 1.1.0 appended review preferences under the install directory.
+    # Inno preserves this untracked file. Keep the original and never overwrite
+    # an existing user copy, even if two launchers race during migration.
+    source = WORK.parent/"审片沉淀.md"
+    dest = HOME/source.name
+    if dest.exists() or dest.is_symlink() or not source.is_file():
+        return
+    if source.is_symlink() or getattr(source.parent, "is_junction", lambda:False)():
+        return
+    data = source.read_bytes()
+    data.decode("utf-8")
+    with tempfile.NamedTemporaryFile(dir=HOME,delete=False) as out:
+        temporary = Path(out.name)
+        out.write(data)
+    try:
+        # Windows rename is atomic and fails when the destination already exists.
+        temporary.rename(dest)
+    except FileExistsError:
+        pass
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def configure():
     if sys.stdout:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -19,6 +44,10 @@ def configure():
         sys.stderr.reconfigure(encoding="utf-8")
     for folder in (HOME, HOME/"media/doctor_sfx", HOME/"media/doctor_bgm", HOME/"exports"):
         folder.mkdir(parents=True, exist_ok=True)
+    try:
+        import_legacy_review()
+    except (OSError, UnicodeError):
+        print("未能迁移旧版审片记录。原件保留在旧版程序的赛博打工崽目录，请核对文件权限和编码。", file=sys.stderr)
     os.environ.update(PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8",
                       CYBERSTUDIO_PYTHON=sys.executable, MEDICAL_ASR_PYTHON=sys.executable,
                       CYBERSTUDIO_MEDIA_DIR=str(HOME/"media"),
