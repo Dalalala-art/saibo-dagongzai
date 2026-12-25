@@ -1,10 +1,22 @@
 # 赛博打工崽
 
-面向医生口播与医学科普的 macOS 视频工作台。导入一条原片，分别制作和审阅成片、封面、发布标题与标签。只有主题或脚本时，也可以单独制作科普视频。
+面向医生口播与医学科普的 Windows 和 macOS 视频工作台。导入一条原片，分别制作和审阅成片、封面、发布标题与标签。只有主题或脚本时，也可以单独制作科普视频。
 
-**v1.0.0 · 中文界面 · 本机运行 · [下载源码](https://github.com/Dalalala-art/saibo-dagongzai/releases/tag/v1.0.0) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
+**v1.1.0 · 中文界面 · 本机运行 · [下载 Windows 安装包](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe) · [全部版本](https://github.com/Dalalala-art/saibo-dagongzai/releases) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
 
 ![工作台的剪辑包装和选材界面](docs/workbench.png)
+
+## Windows 安装版
+
+适用于 Windows 10 1809 及以上、Windows 11 的 x64 电脑。请下载发行页的 **Setup.exe**，源码压缩包仅用于开发。当前版本尚未做商业代码签名。请核实下载来源，可用 PowerShell 的 Get-FileHash 与同版本的 SHA-256 对照。遇到系统拦截时请先核实来源，不要关闭防护。
+
+1. 双击安装，保留默认安装目录，使用桌面快捷方式。窗口启动后浏览器自动打开工作台。关闭网页不会结束后台，退出请使用启动器。
+2. 在「首次使用」里登录自己的 Codex，点击下载 FFmpeg 视频组件（约 264 MB）。需要处理医生口播时再下载 Whisper large-v3（约 3.1 GB）。建议为安装、模型和工作缓存预留至少 10 GB 及足够的原片和导出空间。下载由使用者确认，需能访问 GitHub 和 Hugging Face。
+3. 已随包提供 Python、转写引擎、OpenCV、Node.js、Playwright、无头 Chromium 和 Codex CLI。三维图谱单独需要 Blender 5.2+。Windows 使用本地 OpenCV 估计面部和动作，侧脸、画面遮挡与原字幕须复核。Mac 保留 Vision 取景。
+4. Windows 默认使用登录账号的 Codex 默认模型与 high 推理档。任务消耗取决于该账号。支持下方模型变量。若需要初始化 Windows 沙箱，使用「打开 Codex」按官方提示完成。不使用共享密钥。
+5. 点击「打开数据目录」可找到项目、导出和本地媒体文件夹，位置为 %LOCALAPPDATA%\SaiboStudio 下的 jobs、exports、media。卸载保留这些目录。曲库和音效按[素材说明](素材接入.md)放到 media 下。不要把个人文件存进程序安装目录。
+
+[安装使用说明](windows/Windows使用说明.txt) · [Windows 构建与测试](.github/workflows/windows.yml) · [Codex Windows 环境说明](https://developers.openai.com/codex/windows/)
 
 ## 从一段原片开始
 
@@ -13,7 +25,7 @@
 3. 医生入口可选网络素材或五种画风。文字入口使用五种画风。可在备注中说明已有字幕、片头素材、要保留的段落或音乐要求。
 4. 审阅字幕、构图、切点、音轨和来源，分别返修视频、封面或发布文字。保存到本地发布包，发布前由使用者核实医学内容、肖像和素材授权。
 
-## 运行条件
+## macOS 源码运行条件
 
 这是需要配置依赖的源码发行版。界面和视频工具在本机运行，智能制作由本机已登录的 Codex CLI 调用模型，可能联网并消耗账户额度。不要提交未经授权的敏感资料。工作台不自带账户、服务额度、模型权重、客户项目、私人样片或音频库。
 
@@ -53,7 +65,7 @@ export MEDICAL_ASR_MODEL="/path/to/local-whisper-model"
 
 在浏览器打开 [127.0.0.1:4899](http://127.0.0.1:4899)。用 Ctrl+C 停止终端服务。也可在构建后直接打开 `赛博打工崽/workbench/赛博打工崽.app`，保留原目录结构。Finder 可能不继承终端中的环境变量，使用自定义配置时优先用终端。若解压工具未保留执行位，可用 `sh start.sh` 运行同样的命令。
 
-## 自定义环境
+## 自定义环境与模型
 
 | 变量 | 作用 |
 | --- | --- |
@@ -63,11 +75,11 @@ export MEDICAL_ASR_MODEL="/path/to/local-whisper-model"
 | `CYBERSTUDIO_MODEL` | 自定义默认模型，覆盖视频、封面和标题。填本机账号可用的模型 ID |
 | `CYBERSTUDIO_EFFORT`、`CYBERSTUDIO_ASSET_EFFORT` | 默认推理档和五种画风新做素材时的档位。只设置前者时两阶段沿用同一档 |
 
-未覆盖配置时，视频沿用 `gpt-6.3-astra` / `ultra`，五种画风新做素材用 `persistent`，封面与标题用 `gpt-6.2-sol` / `high`。如果账号不支持，请用上面的变量指定可用组合后再启动。`--check` 只检查本地依赖，不产生模型请求。
+macOS 未覆盖配置时，视频沿用 `gpt-6.3-astra` / `ultra`，五种画风新做素材用 `persistent`，封面与标题用 `gpt-6.2-sol` / `high`。如果账号不支持，请用上面的变量指定可用组合后再启动。`--check` 只检查本地依赖，不产生模型请求。
 
 ## 数据与权限
 
-- 默认数据和导出目录分别为 `赛博打工崽/任务数据` 和 `赛博打工崽/发布包`。建议单独存放，例如 `./start.sh --serve --data "$HOME/Studio/jobs" --export "$HOME/Studio/exports"`。升级前先将任务、原片、授权素材和配置另行备份。保留任务引用的原片路径。
+- macOS 默认数据和导出目录分别为 `赛博打工崽/任务数据` 和 `赛博打工崽/发布包`。建议单独存放，例如 `./start.sh --serve --data "$HOME/Studio/jobs" --export "$HOME/Studio/exports"`。升级前先将任务、原片、授权素材和配置另行备份。保留任务引用的原片路径。
 - 服务只监听回环地址。请在可信电脑运行，不要转发本地端口。制作时 CLI 可能接收脚本、字幕和任务上下文。核对本机已启用的工具与账户数据规则。
 - 收到命令、文件变更或权限审批时，先核对具体范围。只有输入「同意本次」才允许，其他回答按拒绝处理。扩展权限限本轮。不要分享任务数据、审批内容和含私人路径的日志。
 - 仅接入有权使用的音效与音乐。空库保留原声。自有样片可选，未配置时按文字指南试做。来源待核的素材仅限本地审片。

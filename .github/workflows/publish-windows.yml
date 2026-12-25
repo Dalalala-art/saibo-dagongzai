@@ -1,0 +1,65 @@
+name: Publish verified Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful Windows installer run ID
+        required: true
+        type: string
+      version:
+        description: Existing release tag such as v1.1.0
+        required: true
+        type: string
+      sha256:
+        description: Installer SHA-256 from the successful build
+        required: true
+        type: string
+
+# Manual release only. Download compiled files as data, never run them here.
+permissions: {}
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    env:
+      ID: ${{ inputs.build }}
+      TAG: ${{ inputs.version }}
+      SHA: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check approved tag and successful installer build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $ID =~ ^[0-9]+$ && $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $SHA =~ ^[a-f0-9]{64}$ ]]
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" > "$RUNNER_TEMP/build.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.conclusion=="success" and .path==".github/workflows/windows.yml" and .head_repository.full_name==$repo' "$RUNNER_TEMP/build.json" >/dev/null
+          build_sha=$(jq -r '.head_sha' "$RUNNER_TEMP/build.json")
+          git merge-base --is-ancestor "$build_sha" HEAD
+          git diff --exit-code "$build_sha" HEAD -- . ':!README.md' ':!THIRD_PARTY.md' ':!素材接入.md' ':!docs' ':!.github/workflows/publish-windows.yml'
+          test -f "docs/$TAG.md"
+      - name: Verify digest and publish the same installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file="SaiboStudio-${TAG#v}-Windows-x64-Setup.exe"
+          folder="$RUNNER_TEMP/installer"
+          gh run download "$ID" -n SaiboStudio-win-x64 -D "$folder"
+          test -f "$folder/$file" && test ! -L "$folder/$file"
+          test -f "$folder/$file.sha256" && test ! -L "$folder/$file.sha256"
+          (cd "$folder"; printf '%s  %s\n' "$SHA" "$file" | sha256sum --check)
+          test "$(tr -d '\r' < "$folder/$file.sha256")" = "$SHA  $file"
+          gh release create "$TAG" --draft --verify-tag --title "赛博打工崽 $TAG · Windows x64" \
+            --notes-file "docs/$TAG.md" "$folder/$file" "$folder/$file.sha256"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft) | .tag_name' | grep -Fx "$TAG"
+          gh release edit "$TAG" --draft=false --latest
