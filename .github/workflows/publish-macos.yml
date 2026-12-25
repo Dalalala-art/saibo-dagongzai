@@ -1,0 +1,134 @@
+name: Publish verified Mac installers
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful dual-architecture Mac installer run ID
+        required: true
+        type: string
+      version:
+        description: Existing tag such as v1.2.0
+        required: true
+        type: string
+      arm64:
+        description: Apple silicon DMG SHA-256
+        required: true
+        type: string
+      x86_64:
+        description: Intel DMG SHA-256
+        required: true
+        type: string
+permissions: {}
+concurrency: publish-macos
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      ID: ${{ inputs.build }}
+      TAG: ${{ inputs.version }}
+      APPLE: ${{ inputs.arm64 }}
+      INTEL: ${{ inputs.x86_64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate tag and source of the tested disk images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $ID =~ ^[0-9]+$ && $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $APPLE =~ ^[a-f0-9]{64}$ && $INTEL =~ ^[a-f0-9]{64}$ && $INTEL != "$APPLE" ]]
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" > "$RUNNER_TEMP/build.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.conclusion=="success" and .path==".github/workflows/macos.yml" and .head_repository.full_name==$repo and (.event=="push" or .event=="workflow_dispatch")' "$RUNNER_TEMP/build.json" >/dev/null
+          build_sha=$(jq -r '.head_sha' "$RUNNER_TEMP/build.json")
+          git merge-base --is-ancestor "$build_sha" HEAD
+          git diff --exit-code "$build_sha" HEAD -- . ':!README.md' ':!THIRD_PARTY.md' ':!素材接入.md' ':!AGENTS.md' ':!docs' ':!.github/workflows/publish-macos.yml'
+          test -f "docs/$TAG.md"
+      - name: Check both SHA-256 pairs and release the exact tested disk images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=()
+          for arch in arm64 x86_64; do
+            sha="$APPLE"
+            if [[ $arch == x86_64 ]]; then sha="$INTEL"; fi
+            folder="$RUNNER_TEMP/installer-$arch"
+            file="SaiboStudio-${TAG#v}-macOS-$arch.dmg"
+            gh run download "$ID" -n "SaiboStudio-macOS-$arch" -D "$folder"
+            test -f "$folder/$file" && test ! -L "$folder/$file"
+            test -f "$folder/$file.sha256" && test ! -L "$folder/$file.sha256"
+            (cd "$folder"; printf '%s  %s\n' "$sha" "$file" | sha256sum --check)
+            test "$(cat "$folder/$file.sha256")" = "$sha  $file"
+            files+=("$folder/$file" "$folder/$file.sha256")
+          done
+          gh release create "$TAG" --draft --verify-tag --title "赛博打工崽 $TAG · macOS 双架构" \
+            --notes-file "docs/$TAG.md" "${files[@]}"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft) | .tag_name' | grep -Fx "$TAG"
+          gh release edit "$TAG" --draft=false --latest
+  install-from-release:
+    name: Check public download and clean install
+    needs: publish
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check both public URLs and install the native package with the user script
+        env:
+          TAG: ${{ inputs.version }}
+          APPLE: ${{ inputs.arm64 }}
+          INTEL: ${{ inputs.x86_64 }}
+        run: |
+          set -euo pipefail
+          source install/macos.sh
+          # GitHub's public list may briefly be behind the publish endpoint.
+          for try in 1 2 3 4; do
+            if /bin/bash install/macos.sh --resolve | grep -Fx "$TAG"; then break; fi
+            (( try < 4 )) || exit 1
+            sleep 10
+          done
+          data=$(mktemp -d)
+          for cpu in arm64 x86_64; do
+            result=$(resolve_release "$cpu" "$data")
+            IFS=$'\t' read -r tag name url sha sidecar <<< "$result"
+            [[ $tag == "$TAG" ]]
+            if [[ $cpu == arm64 ]]; then [[ $sha == "$APPLE" ]]; else [[ $sha == "$INTEL" ]]; fi
+            echo "$url"
+          done
+          /bin/bash install/macos.sh
+          app="/Applications/$app_name"
+          if [[ ! -d "$app" ]]; then app="$HOME/Applications/$app_name"; fi
+          verify_app "$app" "${TAG#v}" x86_64
+          xattr -p com.apple.quarantine "$app" >/dev/null
+          if /bin/bash install/macos.sh; then exit 1; fi
+          verify_app "$app" "${TAG#v}" x86_64
+          echo "Public selection, download, installation and existing app guard OK."
+  windows-after-release:
+    name: Verify stable Windows selection after the Mac release
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          . .\install\windows.ps1
+          $asset = Get-SaiboRelease
+          if (-not $asset.Name.EndsWith('-Windows-x64-Setup.exe')) { throw 'No Windows release' }
+          Write-Output $asset.Url $asset.Digest
