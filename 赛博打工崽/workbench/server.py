@@ -46,7 +46,7 @@ def public_assets(config):
     return config
 
 class API(BaseHTTPRequestHandler):
-    server_version="SaiboStudio/1.4.0"
+    server_version="SaiboStudio/1.5.0"
     def log_message(self,*args):pass
     def send_bytes(self,status,data,mime,extra=()):
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
@@ -80,11 +80,13 @@ class API(BaseHTTPRequestHandler):
             if not 0<=start<=end:
                 return self.send_bytes(416,b"","text/plain",[("Content-Range",f"bytes */{size}")])
             status=206
-        self.send_response(status);self.send_header("Content-Type",mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+        mime = {".js":"text/javascript", ".css":"text/css", ".mp4":"video/mp4"}.get(path.suffix.lower())
+        self.send_response(status);self.send_header("Content-Type",mime or mimetypes.guess_type(path.name)[0] or "application/octet-stream")
         self.send_header("Content-Length",str(max(0,end-start+1)));self.send_header("Accept-Ranges","bytes")
         self.send_header("Cache-Control","private, max-age=86400" if cache else "no-cache")
         self.send_header("X-Content-Type-Options","nosniff");self.send_header("Referrer-Policy","same-origin")
-        self.send_header("X-Frame-Options","DENY")
+        game = path == HERE/"public"/"cat-snake.html"
+        self.send_header("X-Frame-Options","SAMEORIGIN" if game else "DENY")
         if status==206:self.send_header("Content-Range",f"bytes {start}-{end}/{size}")
         self.end_headers()
         if self.command=="HEAD":return

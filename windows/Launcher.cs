@@ -13,12 +13,12 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("赛博打工崽")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
 
 internal static class Launcher
 {
     internal const string Name = "赛博打工崽";
-    internal const string Version = "1.4.0";
+    internal const string Version = "1.5.0";
     internal const string Url = "http://127.0.0.1:4899";
     internal static readonly string Data = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SaiboStudio");

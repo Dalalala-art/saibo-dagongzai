@@ -37,6 +37,7 @@ $env:PATH="$rt\python;$rt\node;$rt\codex;$homeDir\tools\ffmpeg-9.1;$env:WINDIR\S
 & $py -B windows\start.py --verify-media
 & $py -B tests\windows_render.py
 Write-Host 'Real Windows render OK'
+& $py -B tests/bundled_media.py
 & $py -B tests/publishing.py
 & $py -B tests/rough_media.py
 & $py -B tests/rough_jobs.py

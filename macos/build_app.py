@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 MIN_MAC = "15.0"
 HERE = Path(__file__).resolve().parent
 

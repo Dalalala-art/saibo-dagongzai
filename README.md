@@ -16,9 +16,9 @@
 
 | 系统 | 安装包 | 校验 |
 | --- | --- | --- |
-| Mac · Apple 芯片 | [下载 DMG v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-arm64.dmg.sha256) |
-| Mac · Intel | [下载 DMG v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-x86_64.dmg.sha256) |
-| Windows 10 / 11 · x64 | [下载 EXE v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-Windows-x64-Setup.exe.sha256) |
+| Mac · Apple 芯片 | [下载 DMG v1.5.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-macOS-arm64.dmg.sha256) |
+| Mac · Intel | [下载 DMG v1.5.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-macOS-x86_64.dmg.sha256) |
+| Windows 10 / 11 · x64 | [下载 EXE v1.5.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.5.0/SaiboStudio-1.5.0-Windows-x64-Setup.exe.sha256) |
 
 ![工作台的剪辑包装和选材界面](docs/workbench.png)
 
@@ -42,7 +42,7 @@
 3. 若缺少可用的视频工具，按提示下载 FFmpeg 和 ffprobe（约 47–54 MB）。医生口播转写需 Whisper large-v3（约 3.1 GB），优先复用已有模型。三维医学图谱需要单独安装 Blender 5.2+。建议为应用、组件及缓存预留至少 10 GB，原片和导出另计。
 4. 用「打开数据目录」查看 `~/Library/Application Support/SaiboStudio/` 中的 jobs、exports 和 media。个人素材放在 media 下，应用更新时保留数据目录。不要把项目写入应用包。遇到 4899 端口冲突时先保存任务并退出另一份工作台。
 
-[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.4.0.md)
+[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.5.0.md)
 
 ## Windows 安装版
 
@@ -55,6 +55,12 @@
 5. 点击「打开数据目录」可找到项目、导出和本地媒体文件夹，位置为 %LOCALAPPDATA%\SaiboStudio 下的 jobs、exports、media。卸载保留这些目录。曲库和音效按[素材说明](素材接入.md)放到 media 下。不要把个人文件存进程序安装目录。
 
 [安装使用说明](windows/Windows使用说明.txt) · [Windows 构建与测试](.github/workflows/windows.yml) · [Codex Windows 环境说明](https://developers.openai.com/codex/windows/)
+
+## 预览画风和等待动画
+
+v1.5.0 起，Mac 和 Windows 安装包内置彩铅科普动画、平板速写、蜡笔儿童绘本、纸片立体书、三维医学图谱的缩略图和视频。进入「医生素材」或「主题 / 脚本」，选中画风，点击「素材画风」旁的播放按钮。仅粗剪和纯网络选材不使用这五种画风。
+
+等待时自动静音轮播三部动画，点「解除静音」可听原声。右上角「玩一局贪吃猫」沿用封面工作台的初一。用方向键、WASD 或屏幕按钮控制。游戏不会中断制作。任务需要处理时可直接查看，也可玩完这局再返回。看样片和玩游戏无需额外下载或调用模型。
 
 ## 从一段原片开始
 

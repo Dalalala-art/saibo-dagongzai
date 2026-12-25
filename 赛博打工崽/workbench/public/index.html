@@ -168,7 +168,12 @@
 <div class="field-error" id="home-error" aria-live="polite"></div>
 </main>
 <main id="wait" class="page wait" hidden>
-<div class="headline"><h1 id="wait-title">正在处理视频</h1></div>
+<div class="headline wait-head">
+  <h1 id="wait-title">正在处理视频</h1>
+  <button id="play-cat" type="button" aria-haspopup="dialog" aria-controls="cat-game" hidden>
+    <img src="/assets/brand/dalala-three-eye-cat-workbench-icon.png" alt="" loading="lazy" width="32" height="32">玩一局贪吃猫
+  </button>
+</div>
 <div class="theatre" hidden><video id="loop" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1" aria-label="等待动画"></video>
 <button id="wait-mute" class="sound" type="button" hidden>解除静音</button></div>
 <div class="progress-row"><span id="stage" role="status"></span><span id="elapsed" hidden></span><span id="percent"></span></div>
@@ -180,6 +185,14 @@
 <div id="wait-issues"></div><div class="field-error" id="wait-error" aria-live="polite"></div>
 <div id="wait-actions"><button type="button" id="cancel-script" hidden>取消制作</button></div>
 </main>
+<dialog id="cat-game" aria-label="贪吃猫">
+  <div class="cat-game-bar">
+    <span id="cat-game-status" role="status"></span>
+    <button id="see-now" type="button" hidden>直接查看</button>
+    <button id="end-game" type="button">结束这一局</button>
+  </div>
+  <div id="cat-game-area"></div>
+</dialog>
 <main id="review" class="page review" hidden>
 <div class="page-head"><h1 id="review-title"></h1><button class="primary" id="save">现在保存</button><button class="secondary" id="archive-folder" hidden>打开本地文件夹</button></div>
 <div id="review-reconnect" class="reconnect-list" aria-live="polite"></div>

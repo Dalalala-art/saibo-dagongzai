@@ -22,9 +22,9 @@ templates/medical-tablet/doctor_camera/observe
 赛博打工崽/workbench/data/
 赛博打工崽/workbench/doctor_bgm/
 赛博打工崽/workbench/doctor_sfx/
-赛博打工崽/workbench/public/samples/
-赛博打工崽/workbench/public/thumbs/
-赛博打工崽/workbench/media/
+赛博打工崽/workbench/public/samples/*
+赛博打工崽/workbench/public/thumbs/*
+赛博打工崽/workbench/media/*
 *.mp4
 *.MOV
 *.MP4
@@ -42,3 +42,22 @@ templates/medical-tablet/doctor_camera/observe
 
 !docs/workbench.png
 !赛博打工崽/workbench/public/studio.png
+
+# Only the bundled examples and game art are distributable here.
+*.jpeg
+!赛博打工崽/workbench/media/stroke.mp4
+!赛博打工崽/workbench/media/alzheimer.mp4
+!赛博打工崽/workbench/media/migraine.mp4
+!赛博打工崽/workbench/public/samples/tablet.mp4
+!赛博打工崽/workbench/public/samples/medical-atlas-press.mp4
+!赛博打工崽/workbench/public/thumbs/tablet.jpg
+!赛博打工崽/workbench/public/thumbs/medical-atlas-press.jpg
+!赛博打工崽/workbench/public/thumbs/colored-pencil.jpg
+!赛博打工崽/workbench/public/thumbs/crayon-book.jpg
+!赛博打工崽/workbench/public/thumbs/paper-popup.jpg
+!赛博打工崽/workbench/public/cat-snake-character.jpeg
+!赛博打工崽/workbench/public/cat-snake-fur-chuyi.png
+!赛博打工崽/workbench/public/cat-snake-head-chuyi-top-v2.png
+!赛博打工崽/workbench/public/cat-snake-tail-top-watercolor.png
+!赛博打工崽/workbench/public/chicken-freeze-dried.png
+!赛博打工崽/workbench/public/assets/brand/dalala-three-eye-cat-workbench-icon.png

@@ -4,3 +4,7 @@
 *.png binary
 *.tsv text eol=lf
 **/LICENSE_content text eol=lf
+
+*.mp4 binary
+*.jpg binary
+*.jpeg binary

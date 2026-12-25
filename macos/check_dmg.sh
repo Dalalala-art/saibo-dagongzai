@@ -19,7 +19,7 @@ echo "Verified application and mounted volume icons."
 hdiutil detach -quiet "$mount"
 trap - EXIT
 source install/macos.sh
-verify_app "$app" 1.4.0 "$STUDIO_ARCH"
+verify_app "$app" 1.5.0 "$STUDIO_ARCH"
 cd "$app/Contents/Resources/studio"
 python="$PWD/runtime/python/bin/python3"
 "$python" -B tests/smoke.py
@@ -29,7 +29,7 @@ python="$PWD/runtime/python/bin/python3"
 (
     export PATH="$PWD/runtime/node/bin:$HOME/Library/Application Support/SaiboStudio/tools/ffmpeg-9.0.1-$STUDIO_ARCH:$PATH"
     export PLAYWRIGHT_BROWSERS_PATH="$PWD/runtime/browser" NODE_PATH="$PWD/runtime/node/node_modules"
-    for suite in publishing rough_media rough_jobs materials_builtin cover_analysis; do
+    for suite in bundled_media publishing rough_media rough_jobs materials_builtin cover_analysis; do
         "$python" -B "tests/$suite.py"
     done
 )

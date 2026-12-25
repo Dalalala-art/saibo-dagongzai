@@ -7,8 +7,8 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $Root -ne 'D:\安装 验证\Studio') { th
 $fixture = Join-Path $env:RUNNER_TEMP 'saibo-upgrade'
 $old = "$fixture\old"
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$version = '1.4.0'
-$from = '1.3.0'
+$version = '1.5.0'
+$from = '1.4.0'
 New-Item -Type Directory -Path "$old\windows","$old\runtime\python" -Force | Out-Null
 Copy-Item "$PSScriptRoot\Studio.ico" "$old\windows\Studio.ico"
 Set-Content "$old\windows\start.py" '# offline handoff fixture'

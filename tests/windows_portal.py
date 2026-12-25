@@ -21,9 +21,9 @@ with tempfile.TemporaryDirectory(prefix="工作台 ") as folder:
         config=read("/api/config")
         assert len(config["editModes"])==4 and len(config["styles"])==6 and "windows" in config
         assert not config["autoApprovals"] and not read("/api/jobs")["jobs"]
-        assert read("/api/health")["windowsVersion"]=="1.4.0"
+        assert read("/api/health")["windowsVersion"]=="1.5.0"
         update = read("/api/update")
-        assert update == config["update"] and update["current"] == "1.4.0"
+        assert update == config["update"] and update["current"] == "1.5.0"
         assert update["phase"] == "idle" and "Windows" in update["platform"]
         # A stale page or an unoffered version must never initiate a download.
         for token,code in [("",403),(config["token"],400)]:

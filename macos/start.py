@@ -25,7 +25,7 @@ def configure():
                       NODE_PATH=str(RT/"node/node_modules"), PLAYWRIGHT_BROWSERS_PATH=str(RT/"browser"),
                       CYBERSTUDIO_CODEX=str(RT/"codex/codex"),
                       SAIBO_METAL_RENDERER=str(RT/"metal/render"),
-                      SAIBO_HOME=str(HOME), SAIBO_MAC_VERSION="1.4.0")
+                      SAIBO_HOME=str(HOME), SAIBO_MAC_VERSION="1.5.0")
     os.environ.setdefault("CYBERSTUDIO_MODEL", "auto")
     os.environ.setdefault("CYBERSTUDIO_EFFORT", "high")
     paths = [str(WORK), str(TABLET)]

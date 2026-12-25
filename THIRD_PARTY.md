@@ -36,3 +36,7 @@ DMG 中的应用保留独立运行时与随附的许可文件。打开应用包�
 - [Codex CLI](https://github.com/openai/codex/releases/tag/rust-v0.180.0) 使用对应 CPU 的 macOS 版本。LICENSE 和 NOTICE 见 notices 目录。
 
 应用优先使用已有兼容工具。独立的 [FFmpeg 及 ffprobe 命令行组件](https://github.com/video-commander/ffmpeg-builder/releases/tag/v9.0.1-4) 与 [Systran faster-whisper-large-v3 模型](https://huggingface.co/Systran/faster-whisper-large-v3) 由用户选择后按需下载。Blender 单独安装。
+
+## 画风示例与贪吃猫
+
+五部示例视频（其中三部也用于等待播放）及缩略图来自 Dalala 的赛博打工崽项目。平板速写从原画层独立渲染，不包含医生原片与声音。游戏页面、脚本、样式及对应美术资源由 Dalala 从自己的封面工作台提供，保留原作署名和使用条件。随工作台提供的媒体和游戏素材供应用内使用，代码许可不代表授予独立转售或再许可这些资源的权利。

@@ -60,7 +60,8 @@ function show(next){
     leaveLibrary();
     if(location.hash==='#library')history.replaceState(null,'',location.pathname+location.search);
   }
-  if(page==='wait' && next!=='wait')stopWait();
+  if(!['wait','review','success'].includes(next))catGame.close();
+  if(page==='wait' && next!=='wait'){stopWait();$('play-cat').hidden=true;}
   page=next;
   for(const p of pages)$(p).hidden=p!==next;
   $('nav-home').classList.toggle('selected',next!=='library');
@@ -73,12 +74,25 @@ function mediaURL(value){
   try{const u=new URL(value,location.origin);return u.origin===location.origin?u.href:'';}catch{return '';}
 }
 const sampleDialog=$('sample-dialog'),samplePlayer=$('sample-player');
+function selectedPreview(){
+  if(flow==='doctor' && mode==='rough')return;
+  for(const s of config.styles){
+    if(!selectedStyles[flow].includes(s.id))continue;
+    const file=s.preview || s.reference;
+    if(!file)continue;
+    const wait=config.waits?.find(w=>w.file===file);
+    const url=wait ? '/media/wait/'+encodeURIComponent(wait.id) :
+      (file.startsWith('public/samples/') ? file.slice('public'.length) : '');
+    if(url)return {url, title:s.previewLabel || s.label+' · 样片', format:wait?'wide':s.id==='tablet'?'paper':'portrait'};
+  }
+}
 $('view-sample').addEventListener('click',()=>{
-  const s=config.styles.find(item=>selectedStyles[flow].includes(item.id) && item.previewLabel);
-  if(!s?.reference?.startsWith('public/samples/'))return;
-  $('sample-title').textContent=s.previewLabel;
+  const sample=selectedPreview();
+  if(!sample)return;
+  sampleDialog.dataset.format=sample.format;
+  $('sample-title').textContent=sample.title;
   $('sample-error').hidden=true;
-  samplePlayer.src=mediaURL(s.reference.slice('public'.length));
+  samplePlayer.src=mediaURL(sample.url);
   sampleDialog.showModal();
   samplePlayer.play().catch(()=>{}); // Manual playback remains available in WebKit.
 });
@@ -321,9 +335,9 @@ async function uploadOpening(){
 function updateForm(){
   const rough=flow==='doctor' && mode==='rough';
   const styles=selectedStyles[flow];
-  const sample=config.styles.find(item=>styles.includes(item.id) && item.previewLabel);
+  const sample=selectedPreview();
   $('view-sample').hidden=!sample;
-  $('view-sample').textContent=sample?'▷  '+sample.previewLabel:'';
+  $('view-sample').textContent=sample?'▷  '+sample.title:'';
   $('view-sample').disabled=submitting;
   const preset=config.videoDefaults?.[styles[0]] || (styles[0]==='web-media' ?
     {model:config.defaultModel,effort:config.defaultEffort}:null),info=$('video-defaults');
@@ -619,6 +633,41 @@ function drawProgress(){
   }
   box.hidden=false;
 }
+// Keep job polling and the normal review/retry screens alive behind the game.
+const catGame=$('cat-game');
+function syncCatGame(){
+  const states=Object.values(job.parts||{}).map(p=>p.status);
+  const issue=states.includes('question')?'需要你确认':
+    job.status==='failed'||states.includes('failed')?'任务需要处理':'';
+  const ready=job.status==='review'?'可以预览了':['saved','finished'].includes(job.status)?'保存完成':'';
+  $('play-cat').hidden=job.status!=='processing'||!!issue||!!job.parts?.video?.cancelRequested;
+  if(!catGame.open)return;
+  if(catGame.dataset.job!==job.id){catGame.close();return;}
+  const message=issue||ready||(states.includes('reconnecting')?'等待自动重连':'制作仍在继续');
+  if($('cat-game-status').textContent!==message)$('cat-game-status').textContent=message;
+  $('see-now').hidden=!issue&&!ready;
+}
+$('play-cat').onclick=()=>{
+  if(page!=='wait'||$('play-cat').hidden||catGame.open)return;
+  const frame=el('iframe');
+  frame.id='cat-snake-frame';frame.title='贪吃猫 · 陪初一找鸡胸肉';
+  frame.src='/cat-snake.html?embedded=1&v=23';
+  catGame.dataset.job=job.id;
+  $('cat-game-area').replaceChildren(frame);
+  catGame.showModal();syncCatGame();
+  $('loop').pause();
+};
+$('end-game').onclick=$('see-now').onclick=()=>catGame.close();
+window.addEventListener('message',event=>{
+  if(!catGame.open||event.origin!==location.origin||event.data?.type!=='dalala-cat-snake:end')return;
+  const frame=$('cat-snake-frame');
+  if(frame&&event.source===frame.contentWindow)catGame.close();
+});
+catGame.addEventListener('close',()=>{
+  if(catGame.open)return;
+  $('cat-game-area').replaceChildren();
+  if(page==='wait'&&waitActive)$('loop').play().catch(()=>{});
+});
 function stopWait(){
   waitActive=false;const v=$('loop');v.pause();v.removeAttribute('src');v.load();$('wait-mute').hidden=true;
 }
@@ -646,7 +695,7 @@ function playWait(){
   });
 }
 $('loop').addEventListener('ended',()=>{if(waitActive){waitIndex=(waitIndex+1)%config.waits.length;playWait();}});
-$('loop').addEventListener('playing',()=>{waitErrorCount=0;});
+$('loop').addEventListener('playing',()=>{waitErrorCount=0;if(catGame.open)$('loop').pause();});
 $('loop').addEventListener('error',()=>{
   if(!waitActive)return;
   waitErrorCount++;
@@ -715,6 +764,7 @@ function acceptJob(data){
   if(!data || !data.id)throw new Error('服务未返回任务编号，请到项目库查看状态。');
   const changed=job?.id!==data.id;stateVersion++;job=data;elapsedAnchor=performance.now();
   local(persistKey,job.id);
+  syncCatGame();
   const status=job.status,script=job.mode==='script',solo=script||job.mode==='rough';
   const names=Array.isArray(job.openingNames)?job.openingNames:[];
   const openingLabel=!job.priorityOpening?'未勾选':names.length?'已上传 '+names.length+' 个 · '+names.join('、'):'自动选材';
