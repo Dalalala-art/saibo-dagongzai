@@ -1,0 +1,47 @@
+name: macOS installers
+on:
+  push:
+    branches: [macos-v1.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      STUDIO_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check architecture
+        run: |
+          test "$(uname -m)" = "$STUDIO_ARCH"
+          echo "STUDIO_RUNTIME=$RUNNER_TEMP/distribution" >> "$GITHUB_ENV"
+          sw_vers
+      - uses: actions/cache@v4
+        id: tools
+        with:
+          path: ${{ runner.temp }}/distribution
+          key: studio-mac-v1-${{ matrix.arch }}-${{ hashFiles('macos/runtime.sh') }}
+      - name: Assemble relocatable runtime
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: bash macos/runtime.sh
+      - name: Check embedded runtime
+        run: |
+          export NODE_PATH="$STUDIO_RUNTIME/node/node_modules" PLAYWRIGHT_BROWSERS_PATH="$STUDIO_RUNTIME/browser"
+          "$STUDIO_RUNTIME/python/bin/python3" -I -c 'import platform, faster_whisper, numpy, PIL, os;assert platform.machine()==os.environ["STUDIO_ARCH"]'
+          "$STUDIO_RUNTIME/node/bin/node" -e 'const {chromium}=require("playwright"); chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exitCode=1})'
+          "$STUDIO_RUNTIME/codex/codex" --version
