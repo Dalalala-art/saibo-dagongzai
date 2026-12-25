@@ -1,6 +1,6 @@
-# 赛博打工崽
+# <img src="赛博打工崽/workbench/public/studio.png" width="48" height="48" alt=""> 赛博打工崽
 
-面向医生口播与医学科普的 Windows 和 macOS 视频工作台。导入一条原片，分别制作和审阅成片、封面、发布标题与标签。只有主题或脚本时，也可以单独制作科普视频。
+面向医生口播与医学科普的 Windows 和 macOS 视频工作台。导入原片后，可以只做粗剪，或分别制作和审阅视频、封面和发布文案。只有主题或脚本时，也可以单独制作科普视频。
 
 **中文界面 · 本机运行 · [全部版本](https://github.com/Dalalala-art/saibo-dagongzai/releases) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
 
@@ -16,9 +16,9 @@
 
 | 系统 | 安装包 | 校验 |
 | --- | --- | --- |
-| Mac · Apple 芯片 | [下载 DMG v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-arm64.dmg.sha256) |
-| Mac · Intel | [下载 DMG v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-x86_64.dmg.sha256) |
-| Windows 10 / 11 · x64 | [下载 EXE v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-Windows-x64-Setup.exe.sha256) |
+| Mac · Apple 芯片 | [下载 DMG v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-arm64.dmg.sha256) |
+| Mac · Intel | [下载 DMG v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-macOS-x86_64.dmg.sha256) |
+| Windows 10 / 11 · x64 | [下载 EXE v1.4.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.4.0/SaiboStudio-1.4.0-Windows-x64-Setup.exe.sha256) |
 
 ![工作台的剪辑包装和选材界面](docs/workbench.png)
 
@@ -42,7 +42,7 @@
 3. 若缺少可用的视频工具，按提示下载 FFmpeg 和 ffprobe（约 47–54 MB）。医生口播转写需 Whisper large-v3（约 3.1 GB），优先复用已有模型。三维医学图谱需要单独安装 Blender 5.2+。建议为应用、组件及缓存预留至少 10 GB，原片和导出另计。
 4. 用「打开数据目录」查看 `~/Library/Application Support/SaiboStudio/` 中的 jobs、exports 和 media。个人素材放在 media 下，应用更新时保留数据目录。不要把项目写入应用包。遇到 4899 端口冲突时先保存任务并退出另一份工作台。
 
-[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.3.0.md)
+[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.4.0.md)
 
 ## Windows 安装版
 
@@ -58,10 +58,27 @@
 
 ## 从一段原片开始
 
-1. 先用一段有权处理、已脱敏的短片。选择「需要精细化粗剪」或「已经粗剪，只做包装」。后者保留原始顺序、切点、语速、配乐和片尾。
+先用一段有权处理、已脱敏的短片。在「医生素材 → 原片处理」选择处理范围。
+
+**仅粗剪** 会取消所有素材和包装选择。工作台用本地转写定位口误、重录、无效重复和多余停顿，交给 Codex 按上下文判断删留。确定切点后，只执行原片上按时间顺序排列的保留区间。核对原声和画面后，点「现在保存」导出单个 MP4。不会新增素材、字幕、提示字、配乐、音效、封面或发布文案。画面里已经烧录的字幕、原声音轨里的音乐也会随保留段留下。转写仅用于剪辑。返修仍只调整删留。
+
+需要包装时按以下方式制作。
+
+1. 选择「需要精细化粗剪」或「已经粗剪，只做包装」。后者保留原始顺序、切点、语速、配乐和片尾。
 2. 从字幕下嵌入、硬切素材、医生小窗、混合风格中选一种。混合精剪会比较原序、局部调整和整段重排，保留原句和对应时码。建议先看[结构取舍](赛博打工崽/workbench/guides/结构取舍.md)。
 3. 医生入口可选网络素材或五种画风。文字入口使用五种画风。可在备注中说明已有字幕、片头素材、要保留的段落或音乐要求。
 4. 审阅字幕、构图、切点、音轨和来源，分别返修视频、封面或发布文字。保存到本地发布包，发布前由使用者核实医学内容、肖像和素材授权。
+
+## 设置自己的封面与发布标准
+
+工作台右上角的 **发布标准** 面向新建的医生素材包装任务。第一次使用会有提醒，可以跳过。未设置时沿用双行封面、标题最多 20 字、不写正文、5 个标签且首个为「抖出健康知识宝藏」。修改不会影响已创建的任务、仅粗剪或主题制片。
+
+1. 填写封面排版，或上传一张可供使用的参考封面。支持 PNG、JPEG、WebP 静态图片，最大 10 MB、2400 万像素。上传只保存到本机。
+2. 如需自动分析，点 **拆解封面**。工作台才会将图片发给当前账号的 Codex 进行分析，可能消耗用量。核对人物位置、构图、文字层级和颜色，编辑后点 **保存标准**。制作封面时，Codex 依照本期参考和规则选取当前医生的画面，替换为当期标题。[封面拆解与复刻 Skill](赛博打工崽/workbench/skills/cover-reference/SKILL.md)
+3. 可以设置标题长度上限（1–100）、正文开关和写作要求、标签总数（0–30）与固定标签。固定标签计入总数，清空可取消固定项。超长标题将缩短本机文件夹名称，发布文本保留完整标题。
+4. 规则和参考图保存在任务数据根目录的 standards 子目录。每个新项目会记录当期规则，有参考图时也会保留该图。更换或移除参考不追溯清除已有项目和本地上传缓存。制作需要登录自己的 Codex，请勿上传不宜交给模型的内容。
+
+[内置素材制作 Skill 与工具清单](赛博打工崽/workbench/skills/素材制作.md) 覆盖四种二维画风、三维医学图谱、网络选材和混合包装。运行三维制作需要 Blender，真实网络素材和个人媒体需另行取得使用许可。安装包不含私人曲库、客户工作区或受限第三方 Skill。
 
 ## macOS 源码运行条件
 
