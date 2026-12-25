@@ -1,0 +1,46 @@
+name: Windows installer
+on:
+  push:
+    branches: [windows-v1.1.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      PYTHONDONTWRITEBYTECODE: "1"
+      STUDIO_CACHE: 'D:\saibo-deps'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Locate toolchain
+        shell: pwsh
+        run: |
+          Get-Command python,node,npm,nuget
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {throw 'Missing Inno Setup'}
+      - uses: actions/cache@v4
+        id: runtime
+        with:
+          path: ${{ env.STUDIO_CACHE }}
+          key: windows-x64-v2-${{ hashFiles('windows/runtime.ps1') }}
+      - name: Assemble and verify dependencies
+        if: steps.runtime.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./windows/runtime.ps1
+      - name: Inspect runtime
+        shell: pwsh
+        run: |
+          $dir="$env:STUDIO_CACHE\runtime"
+          & "$dir\python\python.exe" -c "import cv2,av,ctranslate2,numpy,PIL,faster_whisper,onnxruntime;print('runtime',cv2.__version__,av.__version__,numpy.__version__)"
+          if ($LASTEXITCODE) {throw 'Embedded Python error'}
+          & "$dir\codex\codex.exe" --version
+          if ($LASTEXITCODE) {throw 'Codex error'}
+          & "$dir\node\node.exe" --version

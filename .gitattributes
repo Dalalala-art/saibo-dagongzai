@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.stl binary
+*.woff binary
+*.png binary
+*.tsv text eol=lf
+**/LICENSE_content text eol=lf
