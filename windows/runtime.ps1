@@ -21,7 +21,8 @@ $python = "$rt\python\python.exe"
 & $python -m pip freeze --all | Set-Content -Encoding utf8 "$licenses\python-wheels.txt"
 # Collect upstream notices in addition to the wheel metadata in site-packages.
 Get-ChildItem "$rt\python" -File -Filter 'LICENSE*' | Copy-Item -Destination $licenses
-$redist = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio\2022" -Recurse -Directory -Filter 'Microsoft.VC143.CRT' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\x64\\Microsoft.VC143.CRT$' -and $_.FullName -notmatch 'onecore|Spectre' } | Sort-Object FullName -Descending | Select-Object -First 1
+$redist = Get-ChildItem -Directory -Path "$env:ProgramFiles\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
+Write-Host "MSVC redistribution folder $redist"
 if ($redist) {
   Copy-Item "$($redist.FullName)\*.dll" "$rt\python" -Force
 } else {throw 'Missing redistributable VC runtime'}
