@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1+. No administrator privileges required.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Install')]
 param(
     [Parameter(ParameterSetName='Platform')][switch]$PlatformOnly,
     [Parameter(ParameterSetName='Resolve')][switch]$ResolveOnly

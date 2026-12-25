@@ -2,9 +2,36 @@
 
 面向医生口播与医学科普的 Windows 和 macOS 视频工作台。导入一条原片，分别制作和审阅成片、封面、发布标题与标签。只有主题或脚本时，也可以单独制作科普视频。
 
-**v1.1.0 · 中文界面 · 本机运行 · [下载 Windows 安装包](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe) · [全部版本](https://github.com/Dalalala-art/saibo-dagongzai/releases) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
+**中文界面 · 本机运行 · [全部版本](https://github.com/Dalalala-art/saibo-dagongzai/releases) · [素材配置](素材接入.md) · [第三方许可](THIRD_PARTY.md)**
+
+## 让 Codex 自动安装
+
+在要使用工作台的电脑上，复制下面这句话发给 Codex。
+
+> 请帮我安装 https://github.com/Dalalala-art/saibo-dagongzai ，按仓库的 AGENTS.md 自动识别系统和芯片，校验安装包后再安装。
+
+[安装脚本](install/README.md)会匹配本机最新的正式安装包，检查下载地址与 SHA-256。Mac 使用 Rosetta 时也会识别实际芯片。已有同名应用时保留原版。系统安全提示、账号登录和大文件下载由使用者确认。
+
+### 手动下载
+
+| 系统 | 安装包 | 校验 |
+| --- | --- | --- |
+| Mac · Apple 芯片 | [下载 DMG v1.2.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-arm64.dmg.sha256) |
+| Mac · Intel | [下载 DMG v1.2.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-x86_64.dmg.sha256) |
+| Windows 10 / 11 · x64 | [下载 EXE v1.1.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe.sha256) |
 
 ![工作台的剪辑包装和选材界面](docs/workbench.png)
+
+## Mac 安装版
+
+适用于 macOS 15 及以上。打开 DMG，将「赛博打工崽」拖入「应用程序」，推出镜像后打开工作台。仅使用 ad hoc 本地签名，未经 Apple Developer ID 签名和公证，首次打开可能被 macOS 拦截。请核对来源并保留系统安全检查。
+
+1. 工作台自带原生窗口、Vision 取景器、Metal 辅助程序、Python、转写引擎、Node.js、Playwright、无头 Chromium 和 Codex CLI。无需另行搭建开发环境。
+2. 在「首次使用」里登录自己的 Codex 账号。与 Windows 安装版一样，默认使用登录账号可用的默认模型和 high 推理档，智能制作可能联网并消耗账号额度。
+3. 若缺少可用的视频工具，按提示下载 FFmpeg 和 ffprobe（约 47–54 MB）。医生口播转写需 Whisper large-v3（约 3.1 GB），优先复用已有模型。三维医学图谱需要单独安装 Blender 5.2+。建议为应用、组件及缓存预留至少 10 GB，原片和导出另计。
+4. 用「打开数据目录」查看 `~/Library/Application Support/SaiboStudio/` 中的 jobs、exports 和 media。个人素材放在 media 下，应用更新时保留数据目录。不要把项目写入应用包。遇到 4899 端口冲突时先保存任务并退出另一份工作台。
+
+[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.2.0.md)
 
 ## Windows 安装版
 
@@ -27,7 +54,7 @@
 
 ## macOS 源码运行条件
 
-这是需要配置依赖的源码发行版。界面和视频工具在本机运行，智能制作由本机已登录的 Codex CLI 调用模型，可能联网并消耗账户额度。不要提交未经授权的敏感资料。工作台不自带账户、服务额度、模型权重、客户项目、私人样片或音频库。
+下文仅适用于开发者从源码运行。界面和视频工具在本机运行，智能制作由本机已登录的 Codex CLI 调用模型，可能联网并消耗账户额度。不要提交未经授权的敏感资料。工作台不自带账户、服务额度、模型权重、客户项目、私人样片或音频库。
 
 | 部件 | 用途 |
 | --- | --- |

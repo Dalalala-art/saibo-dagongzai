@@ -26,3 +26,13 @@ BodyParts3D, Copyrightc 2008 Life Science Integrated Database Center licensed by
 - [Codex CLI](https://github.com/openai/codex/releases/tag/rust-v0.180.0) 来自项目发布的 win32-x64 包，保留 LICENSE、NOTICE 和配套命令行组件。
 
 下列组件不包含在安装包内。用户明确选择后，工作台才会从上游获取 [FFmpeg 9.1 完整版](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) 或 [Systran faster-whisper-large-v3](https://huggingface.co/Systran/faster-whisper-large-v3)。Blender 请从其[官方下载页](https://www.blender.org/download/)单独获取。
+
+## macOS 安装版
+
+DMG 中的应用保留独立运行时与随附的许可文件。打开应用包后，可在 `Contents/Resources/studio/runtime` 下查看组件。版本列表见 `notices/python-wheels.txt` 和 `node/package-lock.json`。
+
+- [CPython 3.12.16 独立构建](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215) 以及 Python 包，包括 NumPy、Pillow、CTranslate2、faster-whisper、ONNX Runtime、PyAV 及各自依赖。构建来源见 [macos/runtime.sh](macos/runtime.sh)。
+- [Node.js 22.22.0](https://nodejs.org/dist/v22.22.0/)、[Playwright 1.60.0](https://github.com/microsoft/playwright/releases/tag/v1.60.0) 与相应 Chromium Headless Shell 供本地画面合成。
+- [Codex CLI](https://github.com/openai/codex/releases/tag/rust-v0.180.0) 使用对应 CPU 的 macOS 版本。LICENSE 和 NOTICE 见 notices 目录。
+
+应用优先使用已有兼容工具。独立的 [FFmpeg 及 ffprobe 命令行组件](https://github.com/video-commander/ffmpeg-builder/releases/tag/v9.0.1-4) 与 [Systran faster-whisper-large-v3 模型](https://huggingface.co/Systran/faster-whisper-large-v3) 由用户选择后按需下载。Blender 单独安装。

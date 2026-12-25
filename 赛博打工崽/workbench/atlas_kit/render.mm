@@ -17,7 +17,11 @@ static id<MTLTexture> texture(id<MTLDevice> gpu, int w, int h, int d, NSString *
     auto desc = [MTLTextureDescriptor new];
     desc.textureType = d > 1 ? MTLTextureType3D : MTLTextureType2D;
     desc.width = w; desc.height = h; desc.depth = d;
-    desc.storageMode = MTLStorageModeShared;
+    // Intel Macs with discrete GPUs can use managed textures for CPU uploads.
+    // The intermediate texture is read and written only by the GPU.
+    if (!path) desc.storageMode = MTLStorageModePrivate;
+    else if (gpu.hasUnifiedMemory) desc.storageMode = MTLStorageModeShared;
+    else desc.storageMode = MTLStorageModeManaged;
     desc.usage = MTLTextureUsageShaderRead | (path ? 0 : MTLTextureUsageShaderWrite);
     size_t stride = 0;
     if ([format isEqual:@"r16f"]) { desc.pixelFormat = MTLPixelFormatR16Float; stride = 2; }
