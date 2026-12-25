@@ -100,7 +100,9 @@ reject verify_pair "$path" "$digest" "$sidecar"
 pgrep() { return 1; }
 guard_destination "$scratch"
 mkdir "$scratch/$app_name"
-reject guard_destination "$scratch"
+if message=$(guard_destination "$scratch" 2>&1); then exit 1; fi
+[[ $message == *"已存在 $scratch/${app_name}。已保留原应用"* ]] || { echo "$message" >&2; exit 1; }
 pgrep() { return 0; }
-reject guard_destination "$scratch/other"
+if message=$(guard_destination "$scratch/other" 2>&1); then exit 1; fi
+[[ $message == *"工作台正在运行。"* ]] || { echo "$message" >&2; exit 1; }
 echo 'PASS checksum / existing app / running project guards'

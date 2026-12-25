@@ -140,7 +140,7 @@ guard_destination() {
   fi
   for dir in "$@"; do
     if [[ -e $dir/$app_name || -L $dir/$app_name ]]; then
-      fail "已存在 $dir/$app_name。已保留原应用，请先确认如何升级。"
+      fail "已存在 $dir/${app_name}。已保留原应用，请先确认如何升级。"
       return 1
     fi
   done

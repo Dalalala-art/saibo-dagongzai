@@ -1,0 +1,40 @@
+name: Check public Mac installer script
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'install/macos.sh'
+      - 'install/test-macos.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Dalalala-art/saibo-dagongzai' && github.ref == 'refs/heads/main'
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test localized diagnostics and protect an actual installed application
+        run: |
+          set -euo pipefail
+          for lang in C en_US.UTF-8 zh_CN.UTF-8; do
+            LC_ALL=$lang /bin/bash install/test-macos.sh
+          done
+          source install/macos.sh
+          version=$(/bin/bash install/macos.sh --resolve | sed -n '2p')
+          [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          /bin/bash install/macos.sh
+          app="/Applications/$app_name"
+          if [[ ! -d "$app" ]]; then app="$HOME/Applications/$app_name"; fi
+          verify_app "$app" "${version#v}" x86_64
+          before=$(stat -f '%d:%i:%m' "$app")
+          if message=$(LC_ALL=en_US.UTF-8 /bin/bash install/macos.sh 2>&1); then exit 1; fi
+          echo "$message"
+          [[ $message == *"已存在 ${app}。已保留原应用"* ]]
+          [[ $before == "$(stat -f '%d:%i:%m' "$app")" ]]
+          verify_app "$app" "${version#v}" x86_64
+          xattr -p com.apple.quarantine "$app" >/dev/null
+          echo "Public install and repeat-install message verified. Existing app unchanged."
