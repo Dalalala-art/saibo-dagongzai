@@ -1,0 +1,118 @@
+name: Publish verified desktop release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release tag e.g. v1.3.0
+        type: string
+        required: true
+      mac:
+        description: Verified two-architecture Mac run
+        type: string
+        required: true
+      windows:
+        description: Verified Windows run
+        type: string
+        required: true
+      arm64:
+        description: Apple silicon disk image SHA-256
+        type: string
+        required: true
+      intel:
+        description: Intel disk image SHA-256
+        type: string
+        required: true
+      exe:
+        description: Windows setup SHA-256
+        type: string
+        required: true
+permissions: {}
+concurrency: publish-desktop
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 18
+    permissions:
+      actions: read
+      contents: write
+    env:
+      MAC: ${{ inputs.mac }}
+      WIN: ${{ inputs.windows }}
+      TAG: ${{ inputs.version }}
+      ARM: ${{ inputs.arm64 }}
+      INTEL: ${{ inputs.intel }}
+      EXE: ${{ inputs.exe }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify both builds against the release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $MAC =~ ^[0-9]+$ && $WIN =~ ^[0-9]+$ ]]
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          test -f "docs/$TAG.md"
+          verify_run() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1" > "$RUNNER_TEMP/$1.json"
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg file ".github/workflows/$2.yml" \
+              '.conclusion=="success" and .path==$file and .head_repository.full_name==$repo and (.event=="push" or .event=="workflow_dispatch")' \
+              "$RUNNER_TEMP/$1.json" >/dev/null
+            sha=$(jq -r '.head_sha' "$RUNNER_TEMP/$1.json")
+            git merge-base --is-ancestor "$sha" HEAD
+            # Platform-only repairs may be built independently. Shared code must match both.
+            git diff --exit-code "$sha" HEAD -- . ":!$3" ":!.github/workflows/$3.yml" \
+              ':!docs' ':!README.md' ':!AGENTS.md' ':!install/README.md' ':!.github/workflows/publish-desktop.yml'
+          }
+          verify_run "$MAC" macos windows
+          verify_run "$WIN" windows macos
+      - name: Publish only the verified bytes in a single release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=()
+          check() {
+            local id="$1" name="$2" file="SaiboStudio-${TAG#v}-$3" expected="$4"
+            local dir="$RUNNER_TEMP/$name"
+            [[ $expected =~ ^[a-f0-9]{64}$ ]]
+            gh run download "$id" -n "$name" -D "$dir"
+            test -f "$dir/$file" && test ! -L "$dir/$file"
+            test -f "$dir/$file.sha256" && test ! -L "$dir/$file.sha256"
+            test "$(tr -d '\r' < "$dir/$file.sha256")" = "$expected  $file"
+            (cd "$dir"; printf '%s  %s\n' "$expected" "$file" | sha256sum --check)
+            files+=("$dir/$file" "$dir/$file.sha256")
+          }
+          check "$MAC" SaiboStudio-macOS-arm64 macOS-arm64.dmg "$ARM"
+          check "$MAC" SaiboStudio-macOS-x86_64 macOS-x86_64.dmg "$INTEL"
+          check "$WIN" SaiboStudio-win-x64 Windows-x64-Setup.exe "$EXE"
+          gh release create "$TAG" --draft --verify-tag --title "赛博打工崽 $TAG · Mac 与 Windows" \
+            --notes-file "docs/$TAG.md" "${files[@]}"
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft) | .tag_name' | grep -Fx "$TAG"
+          gh release edit "$TAG" --draft=false --latest
+      - name: Verify public update discovery for all three platforms
+        env:
+          PYTHONPATH: 赛博打工崽/workbench
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, time, updates
+          for suffix, key in (("macOS-arm64.dmg","ARM"),("macOS-x86_64.dmg","INTEL"),("Windows-x64-Setup.exe","EXE")):
+              for attempt in range(6):
+                  try:
+                      package = updates.latest(suffix)
+                  except OSError:
+                      if attempt == 5:
+                          raise
+                      time.sleep(8)
+                      continue
+                  if 'v'+package.version == os.environ["TAG"]:
+                      break
+                  time.sleep(8)
+              assert 'v'+package.version == os.environ["TAG"]
+              assert package.digest == os.environ[key]
+              print(package.name, package.size, package.digest)
+          PY

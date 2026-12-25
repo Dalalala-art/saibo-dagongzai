@@ -16,11 +16,22 @@
 
 | 系统 | 安装包 | 校验 |
 | --- | --- | --- |
-| Mac · Apple 芯片 | [下载 DMG v1.2.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-arm64.dmg.sha256) |
-| Mac · Intel | [下载 DMG v1.2.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.2.0/SaiboStudio-1.2.0-macOS-x86_64.dmg.sha256) |
-| Windows 10 / 11 · x64 | [下载 EXE v1.1.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.1.0/SaiboStudio-1.1.0-Windows-x64-Setup.exe.sha256) |
+| Mac · Apple 芯片 | [下载 DMG v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-arm64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-arm64.dmg.sha256) |
+| Mac · Intel | [下载 DMG v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-x86_64.dmg) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-macOS-x86_64.dmg.sha256) |
+| Windows 10 / 11 · x64 | [下载 EXE v1.3.0](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-Windows-x64-Setup.exe) | [SHA-256](https://github.com/Dalalala-art/saibo-dagongzai/releases/download/v1.3.0/SaiboStudio-1.3.0-Windows-x64-Setup.exe.sha256) |
 
 ![工作台的剪辑包装和选材界面](docs/workbench.png)
+
+## 工作台更新
+
+从 v1.3.0 起，Mac 和 Windows 安装版都可在顶栏点 **检查更新**。看到版本、大小和说明后，点 **更新并重启**。只在你操作时查询 GitHub 正式版，下载过程可以取消。使用最新版时会直接提示结果。启动工作台不会自动检查更新。
+
+**旧版只需手动升级一次。** 已安装 Mac v1.2.0 或 Windows v1.1.0 时，先等任务完成，保存输入，退出工作台。Mac 用户打开上方对应 DMG，在原安装位置替换同名应用。Windows 用户直接运行新版 Setup.exe 并沿用已有安装目录。保留数据目录，无需先卸载。自动安装脚本遇到同名应用会停下以避免误覆盖。
+
+- 更新仅更换程序。已保存的任务、配置、媒体、语音模型、审片记录和导出保留在用户目录。尚未提交的表单不会跨重启恢复。更新前可以用「打开数据目录」备份，外部原始素材另行保留。
+- 工作台在开始下载和安装前都会检查正在制作、上传、配置、保存的任务。如果提示忙碌，等完成再试。断网、取消下载或校验失败会保留当前程序。请勿在更换程序时强制关机或重复安装。
+- Mac 须从有写权限的 /Applications 或 ~/Applications 下的「赛博打工崽.app」启动。系统明确拒绝打开且没有实例运行时，更新助手会尝试换回旧版。启动结果不明时保留现场，更新日志在用户目录 updates 下的 mac-update.log。Windows 根据当前用户的安装记录更新，失败时查阅数据目录下的 launcher.log。若需恢复，可退出工作台后用对应版本的安装包修复，先保留用户目录副本。
+- 开发者从源码运行的工作台不启用安装版更新。后续发布见[发布与维护](docs/releasing.md)。
 
 ## Mac 安装版
 
@@ -31,7 +42,7 @@
 3. 若缺少可用的视频工具，按提示下载 FFmpeg 和 ffprobe（约 47–54 MB）。医生口播转写需 Whisper large-v3（约 3.1 GB），优先复用已有模型。三维医学图谱需要单独安装 Blender 5.2+。建议为应用、组件及缓存预留至少 10 GB，原片和导出另计。
 4. 用「打开数据目录」查看 `~/Library/Application Support/SaiboStudio/` 中的 jobs、exports 和 media。个人素材放在 media 下，应用更新时保留数据目录。不要把项目写入应用包。遇到 4899 端口冲突时先保存任务并退出另一份工作台。
 
-[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.2.0.md)
+[Mac 构建与测试](.github/workflows/macos.yml) · [发行说明](docs/v1.3.0.md)
 
 ## Windows 安装版
 

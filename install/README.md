@@ -38,3 +38,7 @@
 ```powershell
 powershell.exe -NoProfile -File install/test-windows.ps1
 ```
+
+## 已经安装过
+
+从 v1.3.0 起，打开工作台，在顶栏点「检查更新」，确认后点「更新并重启」。更早版本请先阅读[首次升级说明](../README.md#工作台更新)。安装脚本继续保护已安装的同名应用。
