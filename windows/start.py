@@ -54,7 +54,7 @@ def configure():
                       CYBERSTUDIO_NODE_MODULES=str(RT/"node/node_modules"),
                       NODE_PATH=str(RT/"node/node_modules"), PLAYWRIGHT_BROWSERS_PATH=str(RT/"browser"),
                       CYBERSTUDIO_CODEX=str(RT/"codex/codex.exe"),
-                      SAIBO_HOME=str(HOME), SAIBO_WIN_VERSION="1.3.0")
+                      SAIBO_HOME=str(HOME), SAIBO_WIN_VERSION="1.4.0")
     os.environ.setdefault("CYBERSTUDIO_MODEL", "auto")
     os.environ.setdefault("CYBERSTUDIO_EFFORT", "high")
     os.environ.setdefault("MEDICAL_ASR_MODEL", str(MODEL))

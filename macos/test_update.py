@@ -11,8 +11,8 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 APP = "赛博打工崽.app"
-OLD = "1.2.0"
-NEW = "1.3.0"
+OLD = "1.3.0"
+NEW = "1.4.0"
 
 # Compile the actual transaction with a substitute for the OS launch result.
 # The packaged helper has no test flags and always asks Launch Services to open.
@@ -23,7 +23,7 @@ STUB = r'''
 static LaunchResult simulate(NSString *app, NSString *approval) {
     NSString *path=[app stringByAppendingPathComponent:@"Contents/Info.plist"];
     NSDictionary *info=[NSDictionary dictionaryWithContentsOfURL:[NSURL fileURLWithPath:path] error:nil];
-    if (![info[@"CFBundleShortVersionString"] isEqual:@"1.3.0"]) return Unconfirmed;
+    if (![info[@"CFBundleShortVersionString"] isEqual:@"1.4.0"]) return Unconfirmed;
     return [NSFileManager.defaultManager fileExistsAtPath:
         [app.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"simulate-refusal"]]
         ? Refused : Opened;

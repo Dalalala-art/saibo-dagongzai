@@ -248,6 +248,8 @@ def instruction(job, style, folder):
         detail="保留纸张肌理、石墨运笔和克制的重点色。按当前口播重新设计道具、人体和数据关系的连续变化。笔迹动画只保留画面。"
     else:
         detail=guide_text.strip().split("\n\n")[1]
+    from material_skills import brief as material_brief
+    detail += "\n" + material_brief(job, style)
     timeline=("已经粗剪，仅包装。ranges 整段不动，保留所有切点、原速、混合音轨及片尾。"
               if job['mode']=='packaging' else
               "精细化粗剪。复听原声，删去口误和无效重复，保留自然气口、重要限定和完整信息。仅改 ranges，原速，不加尾档。")

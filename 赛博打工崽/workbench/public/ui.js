@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const pages = ['home','wait','review','success','library','loading'];
 const parts = {video:'视频',cover:'封面',text:'发布标题和标签'};
+function partTitle(key){return key==='text' && job?.standards?'发布文案':parts[key];}
 const modelNamesById={'gpt-6.3-astra':'GPT-6.3 Astra','gpt-6.2-astra':'GPT-6.2 Astra','gpt-6.2-sol':'GPT-6.2 Sol'};
 const effortTitles={low:'低',medium:'中',high:'高',xhigh:'极高',max:'最大',ultra:'Ultra',persistent:'Persistent'};
 function modelStageLabel(item,key='video'){
@@ -141,6 +142,7 @@ function selectedEditMode(){
   return $('edit-options').querySelector('input:checked')?.value;
 }
 function editLabel(item){
+  if(item.mode==='rough')return '仅粗剪';
   // Earlier doctor projects all used the circular doctor inset.
   const id=item.editMode ?? 'pip';
   return config.editModes?.find(option=>option.id===id)?.label || (id==='pip'?'医生小窗':'');
@@ -213,19 +215,23 @@ function changeTrack(){
 trackPicker.addEventListener('change',changeTrack);
 function selectFlow(next){
   flow=next;
-  const script=flow==='script';
+  const script=flow==='script',rough=!script && mode==='rough';
+  $('rough-info').hidden=!rough;
+  publicationStandards.remind();
+  $('edit-modes').hidden=document.querySelector('.styles').hidden=rough;
   $('tab-doctor').setAttribute('aria-pressed',String(!script));
   $('tab-script').setAttribute('aria-pressed',String(script));
   const noMusic=!config.musicTracks?.length,noEffects=!config.soundEffects?.length;
-  $('music-field').hidden=script||noMusic;
+  $('music-field').hidden=script||rough||noMusic;
   const assetNote=$('asset-note');
-  assetNote.hidden=script||(!noMusic&&!noEffects);
+  assetNote.hidden=script||rough||(!noMusic&&!noEffects);
   assetNote.textContent=[noMusic?'本地曲库为空，不另配乐。':'',noEffects?'本地音效库为空，不加音效。':''].join('')+'配置已授权的本地素材后刷新页面。';
   $('material-note').placeholder=noEffects?'保留原声和已有配乐。可写下画面与剪辑要求。':'默认按口播加音效，保留原声和已有配乐。可写「不加音效」。';
   if(script)trackPlayer.pause();
-  $('doctor-panel').hidden=$('priority-opening-field').hidden=$('material-note-field').hidden=script;
+  $('doctor-panel').hidden=script;
+  $('priority-opening-field').hidden=$('material-note-field').hidden=script||rough;
   $('script-panel').hidden=$('script-output').hidden=!script;
-  $('start-label').textContent=script?'开始制作':'开始处理';
+  $('start-label').textContent=script?'开始制作':rough?'开始粗剪':'开始处理';
   $('home-error').textContent='';
   drawStyleOptions();updateForm();
 }
@@ -313,6 +319,7 @@ async function uploadOpening(){
   return openingItems.map(item=>item.id);
 }
 function updateForm(){
+  const rough=flow==='doctor' && mode==='rough';
   const styles=selectedStyles[flow];
   const sample=config.styles.find(item=>styles.includes(item.id) && item.previewLabel);
   $('view-sample').hidden=!sample;
@@ -325,9 +332,9 @@ function updateForm(){
   info.textContent=preset?(modelNamesById[preset.model]||preset.model)+' · '+(effortTitles[preset.effort]||preset.effort)
     +(preset.assetEffort?'，仅生成画风素材时用 '+(effortTitles[preset.assetEffort]||preset.assetEffort):''):'';
   const note=$('material-note'),noteError=$('material-note-error');
-  trackPicker.disabled=note.disabled=submitting;
-  openingToggle.disabled=submitting||flow==='script';
-  openingBox.hidden=flow==='script'||!openingToggle.checked;
+  trackPicker.disabled=note.disabled=submitting||rough;
+  openingToggle.disabled=submitting||rough||flow==='script';
+  openingBox.hidden=rough||flow==='script'||!openingToggle.checked;
   const openingInvalid=!openingBox.hidden && Boolean($('opening-error').textContent);
   $('opening-warning').hidden=!openingInvalid;
   openingPicker.disabled=$('opening-pick').disabled=submitting||openingBox.hidden;
@@ -338,7 +345,7 @@ function updateForm(){
   noteError.hidden=!noteInvalid;
   noteError.textContent=!noteInvalid?'':limit?'素材备注不能超过 '+limit+' 字':'本机服务尚未更新，请先保留备注并重新打开工作台。';
   note.setAttribute('aria-invalid',String(noteInvalid));
-  let ready=source && mode && selectedEditMode() && !noteInvalid && !openingInvalid;
+  let ready=source && mode && (rough || (selectedEditMode() && !noteInvalid && !openingInvalid));
   if(flow==='script'){
     const script=$('script').value,count=Array.from(script).length,seconds=selectedDuration();
     const tooLong=count>config.script.maxText;
@@ -351,12 +358,12 @@ function updateForm(){
       :'未能读取视频画幅，请重新打开工作台';
     ready=script.trim() && !tooLong && seconds && frame;
   }
-  $('start').disabled=!ready || !styles.length || submitting;
+  $('start').disabled=!ready || (!rough && !styles.length) || submitting;
   $('tab-script').disabled=$('tab-doctor').disabled=submitting;
   $('duration').disabled=$('aspect').disabled=$('script').disabled=submitting;
   $('drop').disabled=submitting;
-  $('modes').disabled=$('edit-modes').disabled=submitting;
-  document.querySelector('.styles').disabled=submitting;
+  $('modes').disabled=submitting;
+  $('edit-modes').disabled=document.querySelector('.styles').disabled=submitting||rough;
   $('drop').classList.toggle('has-file',Boolean(source));
   $('drop-title').textContent=source?source.name:'拖入视频，或点此选择';
   $('drop-info').textContent=source?'点此更换视频':'从本机导入医生的口播素材';
@@ -391,7 +398,22 @@ document.addEventListener('drop',e=>{if(e.dataTransfer?.types.includes('Files'))
 $('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over');});
 $('drop').addEventListener('dragleave',e=>{if(!$('drop').contains(e.relatedTarget))$('drop').classList.remove('over');});
 $('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');setSource(e.dataTransfer.files[0]);});
-$('modes').addEventListener('change',e=>{mode=e.target.value;updateForm();});
+$('modes').addEventListener('change',e=>{
+  const wasRough=mode==='rough';
+  mode=e.target.value;
+  if(mode==='rough'){
+    selectedStyles.doctor=[];
+    $('edit-options').querySelectorAll('input').forEach(input=>input.checked=false);
+    openingToggle.checked=false;clearOpening();
+    $('material-note').value='';
+  }else if(wasRough){
+    selectedStyles.doctor=[config.defaultStyle];
+    drawEditModes();
+  }else{
+    updateForm();return;
+  }
+  refreshMusic(true);selectFlow('doctor');
+});
 $('edit-modes').addEventListener('change',updateForm);
 function upload(file){
   return new Promise((resolve,reject)=>{
@@ -429,12 +451,16 @@ $('start').addEventListener('click',async()=>{
     }else{
       const path=typeof source.value==='string'?source.value:(source.uploadId || await upload(source.value));
       source.uploadId=path;
-      payload={source:path,mode,editMode:selectedEditMode(),styles,priorityOpening:openingToggle.checked};
-      if(payload.priorityOpening && openingItems.length)payload.openingMaterials=await uploadOpening();
-      const note=$('material-note').value.trim();
-      if(note)payload.materialNote=note;
-      if(actualTrack())payload.backgroundMusic=actualTrack();
-      else if(payload.editMode==='mixed' && trackPicker.value===SILENT_MUSIC)payload.noExtraMusic=true;
+      if(mode==='rough'){
+        payload={source:path,mode,styles:[]};
+      }else{
+        payload={source:path,mode,editMode:selectedEditMode(),styles,priorityOpening:openingToggle.checked};
+        if(payload.priorityOpening && openingItems.length)payload.openingMaterials=await uploadOpening();
+        const note=$('material-note').value.trim();
+        if(note)payload.materialNote=note;
+        if(actualTrack())payload.backgroundMusic=actualTrack();
+        else if(payload.editMode==='mixed' && trackPicker.value===SILENT_MUSIC)payload.noExtraMusic=true;
+      }
     }
     const signature=JSON.stringify(payload);
     if(stagedRequests.get(flow)?.signature!==signature)stagedRequests.set(flow,{signature,requestId:crypto.randomUUID()});
@@ -586,7 +612,7 @@ function drawProgress(){
     const queued=key==='video' && !$('wait-process').hidden && item.processStep?.waiting;
     const step=el('div','work-step '+(queued?'pending':item.status));
     const msg=queued?'排队中':item.status==='running'?item.message:partLabels[item.status];
-    step.append(el('strong','',parts[key]),el('span','',msg||'制作中'));
+    step.append(el('strong','',partTitle(key)),el('span','',msg||'制作中'));
     const stage=modelStageLabel(item,key);
     if(stage)step.append(el('span','',stage));
     box.append(step);
@@ -689,11 +715,11 @@ function acceptJob(data){
   if(!data || !data.id)throw new Error('服务未返回任务编号，请到项目库查看状态。');
   const changed=job?.id!==data.id;stateVersion++;job=data;elapsedAnchor=performance.now();
   local(persistKey,job.id);
-  const status=job.status,script=job.mode==='script';
+  const status=job.status,script=job.mode==='script',solo=script||job.mode==='rough';
   const names=Array.isArray(job.openingNames)?job.openingNames:[];
   const openingLabel=!job.priorityOpening?'未勾选':names.length?'已上传 '+names.length+' 个 · '+names.join('、'):'自动选材';
   for(const field of [$('wait-opening'),$('review-opening')]){
-    field.hidden=script || typeof job.priorityOpening!=='boolean';
+    field.hidden=solo || typeof job.priorityOpening!=='boolean';
     field.textContent=field.hidden?'':'重点素材前置 · '+openingLabel;
     field.classList.toggle('selected',job.priorityOpening===true);
   }
@@ -707,15 +733,15 @@ function acceptJob(data){
   const paused=reconnecting.length && !job.productionTime?.active?.length && !waitingAnswer;
   $('wait').classList.toggle('has-reconnect',Boolean(reconnecting.length));
   if(status==='saving' || (!reviewSession && (status==='processing' || (status==='review' && waitingAnswer))) ||
-      (script && waitingAnswer && !job.parts.video.url)){
-    show('wait');$('wait-title').textContent=status==='saving'?(script?'正在保存视频':'正在保存发布包'):
-      (script?(waitingAnswer?'需要你确认':'正在制作视频'):'正在处理视频');
+      (solo && waitingAnswer && !job.parts.video.url)){
+    show('wait');$('wait-title').textContent=status==='saving'?(solo?'正在保存视频':'正在保存发布包'):
+      (solo?(waitingAnswer?'需要你确认':script?'正在制作视频':'正在粗剪'):'正在处理视频');
     if(paused)$('wait-title').textContent='等待自动重连';
     drawReconnect('wait',reconnecting);drawProgress();drawWaitIssues();drawCancel();return;
   }
   if(status==='saved' || status==='finished'){
     if(!reviewSession && !job.historical){
-      show('success');$('saved-title').textContent=job.title||(script?'视频已保存':'发布包已生成');
+      show('success');$('saved-title').textContent=job.title||(solo?'视频已保存':'发布包已生成');
       const check=job.parts?.video?.sourceCheck;
       const n=check?.inserts?.selection?.network?.filter(x=>x.rights==='review').length;
       const m=pendingSounds(check?.sound?.events);
@@ -741,7 +767,7 @@ function drawReconnect(view,queued){
   box.dataset.signature=sig;box.replaceChildren();
   for(const [key,p] of queued){
     const row=el('div','reconnect-row'),info=el('div');
-    info.append(el('strong','',parts[key]+' · '+p.message),el('p','','进度已保留，恢复后会从中断处继续，无需手动重试。'));
+    info.append(el('strong','',partTitle(key)+' · '+p.message),el('p','','进度已保留，恢复后会从中断处继续，无需手动重试。'));
     const stop=button('停止自动重连','secondary',async()=>{
       if(stop.disabled||job?.id!==id)return;
       stop.disabled=true;stateVersion++;
@@ -752,7 +778,7 @@ function drawReconnect(view,queued){
         if(job?.id===id&&page===view)$(view+'-error').textContent=e.message;
       }finally{stop.disabled=false;}
     });
-    stop.setAttribute('aria-label','停止自动重连 · '+parts[key]);
+    stop.setAttribute('aria-label','停止自动重连 · '+partTitle(key));
     row.append(info,stop);box.append(row);
   }
 }
@@ -772,7 +798,7 @@ function drawWaitIssues(){
     if(current){next.push(current);continue;}
     const guide=el('details','issue wait-steer');
     guide.dataset.part=key;
-    guide.append(el('summary','','引导'+parts[key]+' · 补充素材或说明'));
+    guide.append(el('summary','',job.mode==='rough'?'补充粗剪要求':'引导'+partTitle(key)+' · 补充素材或说明'));
     addWaitReply(guide,key,el('div','inline-error'),true);
     next.push(guide);
   }
@@ -782,14 +808,14 @@ function drawWaitIssues(){
 function addWaitReply(box,key,error,steer=false){
   const input=el('textarea');
   input.placeholder=steer?'输入运行中的补充指令…':'输入你的确认或说明';
-  input.setAttribute('aria-label',steer?parts[key]+'引导指令':input.placeholder);
+  input.setAttribute('aria-label',steer?partTitle(key)+'引导指令':input.placeholder);
   const send=el('button','primary inline-send',steer?'引导':'提交回答');send.type='button';
   const materials=revisionMaterials(key,input,send,error);
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();send.click();}});
   box.append(input,materials,send,error);
 }
 function issueBlock(key,message,question=false){
-  const box=el('div','issue');box.append(el('h2','',question?'需要你确认'+(key?' · '+parts[key]:''):(key?parts[key]+'需要重试':'处理遇到问题')),el('p','',message));
+  const box=el('div','issue');box.append(el('h2','',question?'需要你确认'+(key?' · '+partTitle(key):''):(key?partTitle(key)+'需要重试':'处理遇到问题')),el('p','',message));
   const error=el('div','inline-error');error.setAttribute('role','alert');
   if(question){
     addWaitReply(box,key,error);
@@ -833,12 +859,14 @@ function revisionMaterials(key,input,send,notice,settings=()=>({})){
   const draft=drafts.get(draftKey),box=el('div','material-box'),picker=el('input');
   box.dataset.draft=draftKey;
   picker.type='file';picker.multiple=true;picker.accept=materialExtensions;picker.hidden=true;
-  picker.setAttribute('aria-label',parts[key]+'补充素材');
+  picker.setAttribute('aria-label',partTitle(key)+'补充素材');
   const pick=button('','material-pick',()=>picker.click());
   pick.append(el('strong','','＋ 上传素材'),el('span','','可多选或拖入图片、视频、音频、文档'));
   const list=el('div','material-list'),info=el('div','material-info');
   info.setAttribute('role','status');notice.setAttribute('role','alert');
-  box.append(picker,pick,list,info);
+  const textOnly=job.mode==='rough';
+  if(textOnly)box.append(info);
+  else box.append(picker,pick,list,info);
   function update(message='',error=''){
     draft.info=message;draft.error=error;
     for(const node of document.querySelectorAll('.material-box')){
@@ -867,7 +895,7 @@ function revisionMaterials(key,input,send,notice,settings=()=>({})){
     if(!draft.busy && (draft.info || draft.error))update();
   });
   function add(files){
-    if(draft.busy || !files.length)return;
+    if(textOnly || draft.busy || !files.length)return;
     const errors=[];
     for(const file of files){
       if(draft.files.length>=12){errors.push('每次最多添加 12 个素材。');break;}
@@ -918,11 +946,17 @@ function revisionMaterials(key,input,send,notice,settings=()=>({})){
 }
 function createPart(key,p){
   const host=el('article','part');host.dataset.part=key;
-  const head=el('div','part-head'),status=el('span','part-status');head.append(el('h2','',parts[key]),status);
+  const head=el('div','part-head'),status=el('span','part-status');head.append(el('h2','',partTitle(key)),status);
   if(key==='video' && job.mode!=='script'){
     head.firstChild.append(el('span','edit-label',editLabel(job)));
   }
-  if(key==='text')head.firstChild.append(el('span','edit-label','20 字以内 · 5 个标签'));
+  if(key==='text'){
+    const prefs=job.standards;
+    const details=[(prefs?.titleLimit??20)+' 字以内'];
+    if(prefs?.bodyEnabled)details.push('含正文');
+    details.push((prefs?.tagCount??5)+' 个标签');
+    head.firstChild.append(el('span','edit-label',details.join(' · ')));
+  }
   const artifact=el('div','artifact'),editor=el('div','editor'),notice=el('div','inline-error');
   let copyButton;
   if(key==='text'){
@@ -942,16 +976,18 @@ function createPart(key,p){
     });
     copyButton.setAttribute('aria-live','polite');head.append(copyButton);
   }
-  const input=el('textarea');input.setAttribute('aria-label',parts[key]+'修改指令');input.placeholder='输入'+parts[key]+'的修改意见…';
+  const input=el('textarea');input.setAttribute('aria-label',partTitle(key)+'修改指令');input.placeholder='输入'+partTitle(key)+'的修改意见…';
   const draftKey=job.id+'/'+key;
   const choices=el('div','suggestions');let choice=-1;
-  const prompts=job.mode==='script'?['转场时跟随主体进入剖面','放慢关键变化，留出观察时间']:
+  const prompts=job.mode==='rough'?['保留更多自然停顿','复核切点前后是否吞字']:
+    key==='text' && job.standards?['从患者的日常疑问切入','用认知反差引出讨论',...(job.standards.tagCount?['换成更贴近搜索的标签']:[])]:
+    job.mode==='script'?['转场时跟随主体进入剖面','放慢关键变化，留出观察时间']:
     key==='video' && job.editMode?['按原声复核素材入点','换成能看出具体状态的实拍']:suggestions[key];
   function fill(index){if(input.readOnly)return;input.value=prompts[index];input.dispatchEvent(new Event('input'));input.focus();choice=-1;syncChoice();}
   function syncChoice(){[...choices.children].forEach((n,i)=>n.classList.toggle('active',i===choice));}
   prompts.forEach((s,i)=>choices.append(button(s,'',()=>fill(i))));
   const tools=el('div','tools'),model=el('select'),effort=el('select');
-  model.setAttribute('aria-label',parts[key]+'模型');effort.setAttribute('aria-label',parts[key]+'推理强度');
+  model.setAttribute('aria-label',partTitle(key)+'模型');effort.setAttribute('aria-label',partTitle(key)+'推理强度');
   const modelNames=(config.models||[]).map(x=>typeof x==='string'?x:(x.id||x.model)).filter(Boolean);
   const preset=key==='video'?config.videoDefaults?.[job.styles?.[0]]:
     {model:config.defaultModels?.[key],effort:config.defaultEfforts?.[key]||config.defaultEffort};
@@ -981,7 +1017,7 @@ function createPart(key,p){
   });
   const retries=el('div');const history=el('details');history.append(el('summary','','修改记录'),el('div','entries'));
   tools.append(model,effort,send);editor.append(input,choices,materials,tools,notice,retries,history);
-  if(key==='video' && (job.mode!=='script' || job.aspectRatio===config.script.defaultAspectRatio)){
+  if(key==='video' && job.mode!=='rough' && (job.mode!=='script' || job.aspectRatio===config.script.defaultAspectRatio)){
     const frame=el('div','phone-frame');
     frame.append(artifact);
     host.append(head,frame);
@@ -989,7 +1025,7 @@ function createPart(key,p){
   let editButton;
   if(!job.historical){
     const panel=el('dialog','revision-panel'),bar=el('div','part-head');
-    const label='修改'+parts[key];panel.setAttribute('aria-label',label);
+    const label='修改'+partTitle(key);panel.setAttribute('aria-label',label);
     editButton=button('修改','review-action',()=>{panel.showModal();input.focus();});
     editButton.setAttribute('aria-label',label);
     bar.append(el('h2','',label),button('关闭','review-action',()=>panel.close()));
@@ -1022,7 +1058,7 @@ function createPart(key,p){
     }
     const busy=data.status==='running';
     send.disabled=queued||drafts.get(draftKey).busy;
-    input.placeholder=busy?'输入运行中的补充指令…':(data.status==='question'?'回答这项待确认内容…':'输入'+parts[key]+'的修改意见…');
+    input.placeholder=busy?'输入运行中的补充指令…':(data.status==='question'?'回答这项待确认内容…':'输入'+partTitle(key)+'的修改意见…');
     send.textContent=busy?'引导':data.status==='question'?'回复':'发送';model.disabled=busy||queued;effort.disabled=busy||queued;
     const detail=data.status==='question'?data.question||data.message:data.status==='failed'?data.message:'';
     if(retries.dataset.last!==JSON.stringify([detail,data.status])){
@@ -1123,12 +1159,13 @@ function drawBeatReview(check){
   card.append(actions,el('small','','单独试听曲目。发送修改意见后才会混入。'));
 }
 function drawReview(){
-  const script=job.mode==='script',keys=script?['video']:Object.keys(parts);
+  const script=job.mode==='script',rough=job.mode==='rough',keys=script||rough?['video']:Object.keys(parts);
+  $('review').classList.toggle('rough-review',rough);
   $('review').classList.toggle('script-review',script);
   const frame=script && config.script.aspectRatios?.find(item=>item.id===job.aspectRatio);
   $('review').classList.toggle('wide-review',Boolean(frame && frame.width>=frame.height));
   const note=$('review-note');
-  note.hidden=script||!job.materialNote;
+  note.hidden=script||rough||!job.materialNote;
   note.querySelector('p').textContent=script?'':job.materialNote||'';
   $('script-details').hidden=!script;
   if(script){
@@ -1141,7 +1178,7 @@ function drawReview(){
     if(job.status==='processing')$('review-error').textContent='';
   }
   $('review-title').textContent=job.title||'本次制作';
-  const archived=job.historical || (script && ['saved','finished'].includes(job.status));
+  const archived=job.historical || ((script||rough) && ['saved','finished'].includes(job.status));
   $('save').hidden=Boolean(archived);
   $('archive-folder').hidden=!archived;
   if(job.error)$('review-error').textContent=job.error;
@@ -1195,9 +1232,9 @@ function drawReview(){
 }
 $('save').addEventListener('click',async()=>{
   if($('save').disabled || savingRequest)return;savingRequest=true;stateVersion++;$('save').disabled=true;reviewSession=false;$('review-error').textContent='';
-  const script=job.mode==='script';
-  $('wait-title').textContent=script?'正在保存视频':'正在保存发布包';
-  setProgress(script?'正在导出无字无声素材':'正在打包已确认的三个文件',null);
+  const script=job.mode==='script',rough=job.mode==='rough';
+  $('wait-title').textContent=script||rough?'正在保存视频':'正在保存发布包';
+  setProgress(script?'正在导出无字无声素材':rough?'正在保存粗剪视频':'正在打包已确认的三个文件',null);
   $('wait-issues').replaceChildren();$('wait-error').textContent='';show('wait');
   try{acceptJob(await api(endpoint(job.id,'save'),{method:'POST',body:{}}));}
   catch(e){reviewSession=true;show('review');$('review-error').textContent=e.message;drawReview();}finally{savingRequest=false;}
@@ -1230,6 +1267,7 @@ function durationText(value,active=false){
 function projectType(item){
   if(item.mode==='script')return '主题 / 脚本';
   if(item.historical)return '历史导入';
+  if(item.mode==='rough')return '医生素材 · 仅粗剪';
   if(item.mode==='fine')return '医生素材 · 精剪';
   if(item.mode==='packaging')return '医生素材 · 只做包装';
   return '医生素材';
@@ -1277,7 +1315,7 @@ function recordView(id){
     const description=[projectType(item)];
     if(item.mode==='script'){
       description.push('成片 '+item.seconds+' 秒',item.aspectRatio);
-    }else if(!item.historical){
+    }else if(!item.historical && item.mode!=='rough'){
       description.push(editLabel(item),config.styles.find(s=>s.id===item.styles?.[0])?.label);
     }
     title.textContent=item.title||'未命名任务';title.title=title.textContent;
@@ -1395,6 +1433,7 @@ async function boot(){
   try{
     config=await api('/api/config');setupWindows();resetForm();
     if(config.update)setupUpdates();
+    publicationStandards.start();
     if(location.hash==='#library'){await library();return;}
     const id=local(persistKey);
     if(id){try{const current=await api(endpoint(id));if(!current.hidden){acceptJob(current);return;}local(persistKey,null);}catch(e){if(e.status!==404)throw e;local(persistKey,null);}}

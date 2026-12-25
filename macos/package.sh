@@ -21,6 +21,8 @@ done
 codesign --force --sign - "$studio/runtime/updater/ApplyUpdate"
 codesign --force --sign - "$app"
 codesign --verify --strict --verbose=2 "$app"
+cp "$app/Contents/Resources/Studio.icns" "$image/.VolumeIcon.icns"
+xcrun SetFile -a C "$image"
 ln -s /Applications "$image/Applications"
 # Give hdiutil a second chance if Spotlight has just opened the new mount.
 for attempt in 1 2 3; do

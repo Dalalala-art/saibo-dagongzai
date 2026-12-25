@@ -18,6 +18,7 @@ import uuid
 from zipfile import ZipFile, ZIP_STORED
 
 import script_video
+import standards
 import doctor_edit
 import doctor_sound
 from doctor_inserts import delivery_note
@@ -86,11 +87,12 @@ def write(p,data):
 def launch(fn,*args):
     threading.Thread(target=fn,args=args,daemon=True).start()
 
-def publication(file, *, apply_tag_rule=False, legacy_snapshot=False):
+def publication(file, *, apply_tag_rule=False, legacy_snapshot=False,profile=None):
     """New drafts are strict. A pre-upgrade preview can be read without editing its files."""
     d=read(file)
     if not isinstance(d,dict):
         raise ValueError("发布文本应为一个标题和五个标签")
+    if profile:return standards.publication(d,profile)
     title=d.get("title")
     tags=d.get("tags")
     if (not isinstance(title,str) or not 1<=len(title.strip())<=20 or
@@ -115,9 +117,9 @@ def publication(file, *, apply_tag_rule=False, legacy_snapshot=False):
         write(file,normalized)
     return title,title+"\n\n"+" ".join("#"+tag for tag in ordered)+"\n"
 
-def checked(path,part):
+def checked(path,part,profile=None):
     if path.is_symlink() or not path.is_file() or not path.stat().st_size:raise ValueError(f"缺少可用的 {NAMES[part]}")
-    if part=="text":return publication(path,apply_tag_rule=True)
+    if part=="text":return publication(path,apply_tag_rule=True,profile=profile)
     if part=="cover":
         with path.open("rb") as f:data=f.read(24)
         if not (data.startswith(b"\x89PNG\r\n\x1a\n") and len(data)==24 and int.from_bytes(data[16:20],"big")==1080 and int.from_bytes(data[20:24],"big")==1440):raise ValueError("封面须为 1080×1440 PNG")
@@ -148,7 +150,7 @@ class Store:
                 queued=[]
                 if (job["status"]=="processing" and job.get("prepared") and not job.get("hidden")
                         and not job.get("historical") and not job.get("cleanupPending")
-                        and job.get("mode") in ("script","packaging","fine")
+                        and job.get("mode") in ("script","packaging","fine","rough")
                         and UUID_RE.fullmatch(job["id"]) and path.parent==self.dir(job)
                         and not path.parent.is_symlink() and not path.is_symlink()):
                     queued=[k for k,p in job["parts"].items() if k in PARTS and recovery.valid(p)]
@@ -207,7 +209,7 @@ class Store:
                 if part=="text" and p.get("revision"):
                     # Present legacy revisions in the current format, leaving saved archives untouched.
                     try:
-                        _,p["text"]=publication(self.preview(job,part,p["revision"]),legacy_snapshot=True)
+                        _,p["text"]=publication(self.preview(job,part,p["revision"]),legacy_snapshot=True,profile=job.get("standards"))
                     except (OSError,ValueError,KeyError):
                         p.update(text="",url=None,status="failed",message="无法读取发布标题和标签，请重试文本分项")
                 p.pop("threadId",None)
@@ -249,6 +251,11 @@ class Store:
         with self.lock:
             mode=data.get("mode")
             standalone=mode=="script"
+            rough=mode=="rough"
+            if rough:
+                # Only the original clip is an input, even for stale clients.
+                data={key:data[key] for key in ("mode","source","requestId") if key in data}
+                data["styles"]=[]
             priority=data.get("priorityOpening",False)
             if type(priority) is not bool or (standalone and priority):
                 raise ValueError("重点素材前置仅用于医生素材，请核对勾选状态")
@@ -261,8 +268,8 @@ class Store:
             if track is not None:
                 if standalone or not isinstance(track,str):raise ValueError('背景音乐仅用于医生素材')
                 doctor_sound.music_file(track)
-            edit=None if standalone else data.get("editMode", self.catalog.get("defaultEditMode","inset"))
-            if not standalone and (not isinstance(edit,str) or edit not in doctor_edit.MODES):
+            edit=None if standalone or rough else data.get("editMode", self.catalog.get("defaultEditMode","inset"))
+            if not standalone and not rough and (not isinstance(edit,str) or edit not in doctor_edit.MODES):
                 raise ValueError("请选择字幕下嵌入、硬切素材、医生小窗或混合风格")
             skip_music=data.get("noExtraMusic",False)
             if type(skip_music) is not bool or (skip_music and (edit!="mixed" or track)):
@@ -287,8 +294,8 @@ class Store:
                             (script,seconds,styles,ratio)!=(existing["script"],existing["seconds"],existing["styles"],script_video.frame_spec(existing)["id"])):
                         raise ValueError("同一请求已提交不同内容，请重新发起制作")
                     return self.public(existing)
-            if mode not in ("fine","packaging","script"):raise ValueError("请选择制作模式")
-            if not isinstance(styles,list) or len(styles)!=1 or styles[0] not in [s["id"] for s in self.catalog["styles"]]:raise ValueError("请选择一种已确认的素材风格")
+            if mode not in ("fine","packaging","script","rough"):raise ValueError("请选择制作模式")
+            if not rough and (not isinstance(styles,list) or len(styles)!=1 or styles[0] not in [s["id"] for s in self.catalog["styles"]]):raise ValueError("请选择一种已确认的素材风格")
             if standalone and any(s["id"]==styles[0] and s.get("doctorOnly") for s in self.catalog["styles"]):
                 raise ValueError("纯网络素材仅用于医生素材，请为主题或脚本选择画风")
             uploaded=False
@@ -310,12 +317,14 @@ class Store:
             job={"id":uuid.uuid4().hex,"requestId":request_id,"mode":mode,"styles":styles,"title":title,"created":now(),"updated":now(),
                  "completed":None,"status":"processing","stage":"正在核对原片并提取音轨","progress":None,"error":"","archive":None,"prepared":False,
                  "parts":{name:{"status":"pending","model":model,"effort":effort,"message":"",
-                    "question":"","url":None,"history":[],"revision":0} for name in (("video",) if standalone else PARTS)
+                    "question":"","url":None,"history":[],"revision":0} for name in (("video",) if standalone or rough else PARTS)
                     for model,effort in (default_settings(name,styles),)}}
-            style=next(s for s in self.catalog["styles"] if s["id"]==styles[0])
+            style={} if rough else next(s for s in self.catalog["styles"] if s["id"]==styles[0])
             if standalone:
                 job.update(script=script,seconds=seconds,aspectRatio=ratio,progress=None,stage="正在准备素材")
                 if style.get("referenceVersion"):job["referenceVersion"]=style["referenceVersion"]
+            elif rough:
+                job.update(source=str(file),prepareStage="source")
             else:
                 if note:job["materialNote"]=note
                 if track:job['backgroundMusic']=track
@@ -332,6 +341,7 @@ class Store:
             if style.get("version"):
                 job["materialStyleVersion"]=style["version"]
             folder=self.dir(job);folder.mkdir()
+            standards.snapshot(self,job,folder)
             with materials.reserve_opening(self,job,opening_ids):
                 try:
                     if uploaded:
@@ -406,10 +416,12 @@ class Store:
                 job.update(prepared=True,prepareSeconds=round(time.monotonic()-began,3))
                 self.start(job,"video","")
                 return
-            memory()
+            if job["mode"]!="rough":memory()
             cmd=[sys.executable,str(PROJECT/"templates/medical-tablet/start.py"),job["source"],str(target),"--doctor","医生","--disclaimer"]
+            if job["mode"]=="rough":
+                cmd=cmd[:4]+["--rough-only"]
             if job["mode"]=="packaging":cmd+=["--packaging-only"]
-            if job.get("editMode"):
+            if job.get("editMode") or job["mode"]=="rough":
                 def queued():
                     with self.lock:
                         job.update(prepareStage="waiting-asr",stage="等待本机转写资源",progress=None)
@@ -421,6 +433,17 @@ class Store:
                             self.persist(job)
                     self.prepare_audio(job,cmd)
             else:self.prepare_audio(job,cmd)
+            if job["mode"]=="rough":
+                meta=read(target/"project.json")
+                if not meta.get("roughOnly") or meta["source"]!=job["source"]:
+                    raise ValueError("原片与粗剪工程不符")
+                with self.lock:
+                    job.pop("prepareStage",None)
+                    job.pop("transcription",None)
+                    job.update(prepared=True,sourceHash=meta["sourceSha256"],progress=25,
+                               prepareSeconds=round(time.monotonic()-began,3))
+                    self.start(job,"video","")
+                return
             plan=read(target/"plan.json")
             if job.get("editMode"):
                 from doctor_export import timeline
@@ -509,6 +532,7 @@ class Store:
         item.update(status="running",message="正在接回原会话，核对上次进度" if reconnect else "正在连接本机 Codex",question="")
         job.update(status="processing",stage="制作中",error="")
         if job["mode"]=="script":job.update(stage=item["message"],progress=None)
+        if job["mode"]=="rough":job.update(stage="正在按原声核对粗剪切点")
         try:
             # Commit the claim before starting a new turn. A failed write must not
             # leave a phantom active worker or issue any model request.
@@ -524,7 +548,7 @@ class Store:
         states=[p["status"] for p in job["parts"].values()]
         job["progress"]=round((int(job["prepared"])+sum(x=="ready" for x in states))/(1+len(states))*100)
         if job["mode"]=="script" and states!=["ready"]:job["progress"]=None
-        if all(s=="ready" for s in states):job.update(status="review",stage="素材可预览" if job["mode"]=="script" else "三项成果可审阅",error="")
+        if all(s=="ready" for s in states):job.update(status="review",stage="素材可预览" if job["mode"]=="script" else "粗剪视频可预览" if job["mode"]=="rough" else "三项成果可审阅",error="")
         elif any(s=="running" or s=="pending" for s in states):job.update(status="processing",stage="制作中")
         elif "reconnecting" in states:job.update(status="processing",stage="等待自动重连",error="")
         elif "question" in states:job.update(status="review",stage="需要你的确认")
@@ -640,8 +664,9 @@ class Store:
         rec=getattr(session,"reconnect",None)
         channel=None
         try:
+            rough=job["mode"]=="rough"
             if standalone:check_material(job,directory)
-            if part=="video" and job["styles"][0]=="medical-atlas":
+            if part=="video" and not rough and job["styles"][0]=="medical-atlas":
                 kit=directory/"atlas_kit"
                 if directory.is_symlink() or kit.is_symlink():
                     raise ValueError("请将本期三维工具保留在实际工程目录内")
@@ -655,7 +680,7 @@ class Store:
             if rec:prompt+=recovery.continuation(part)
             def execute():
                 args=(prompt,item["model"],item["effort"],item.get("threadId"))
-                if part!="video":return session.run(*args)
+                if rough or part!="video":return session.run(*args)
                 return session.run_video(*args,style=job["styles"][0],script=standalone,
                                          prior=item.get("modelStage") if rec else None)
             if part=="video" and job.get("editMode"):
@@ -676,7 +701,20 @@ class Store:
             pending=answer.startswith(("制作失败：","制作失败:","待确认：","待确认:"))
             if modern and not pending:
                 check_material(job,directory)
-            if part=="video" and (answer.startswith(("待渲染：","待渲染:")) or
+            if rough and not pending:
+                import rough_export
+                with self.lock:
+                    self.active.pop((job["id"],part),None)
+                    job.update(stage="正在按原片时间线导出粗剪视频")
+                session.update("message",job["stage"])
+                render_start=time.monotonic()
+                with render_slot.heavy_slot(lambda:session.update("message","等待本机导出资源")):
+                    source=Path(job["source"])
+                    if not source.is_file() or source.is_symlink() or doctor_edit.digest(source)!=job["sourceHash"]:
+                        raise ValueError("原片已改变，无法按原转写安全剪切")
+                    item["sourceCheck"]=rough_export.render(source,directory)
+                timing["renderSeconds"]=round(time.monotonic()-render_start,3)
+            if not rough and part=="video" and (answer.startswith(("待渲染：","待渲染:")) or
                                   (modern and not pending and (not item["revision"] or doctor_edit.needs_render(directory)))):
                 if standalone:raise ValueError("文字任务须完成素材渲染，请继续制作 output.mp4")
                 render_start=time.monotonic()
@@ -754,13 +792,13 @@ class Store:
                     item.update(status="question",question=result,message="等待你的确认")
                 else:
                     file=directory/NAMES[part]
-                    if part=="video" and not standalone:check_material(job,directory)
+                    if part=="video" and not standalone and not rough:check_material(job,directory)
                     if (part=="text" and item["revision"] and file.is_file() and not file.is_symlink()
                             and filecmp.cmp(file,self.preview(job,part,item["revision"]),shallow=False)):
                         # A reply with no edits may still reference an archived ten-tag draft.
-                        out=publication(file,legacy_snapshot=True)
+                        out=publication(file,legacy_snapshot=True,profile=job.get("standards"))
                     else:
-                        out=None if standalone else checked(file,part)
+                        out=None if standalone else checked(file,part,job.get("standards"))
                     if part=="text":
                         # Keep any local text copy in sync with the same revision used by ZIP.
                         with tempfile.NamedTemporaryFile(dir=directory,mode="w",encoding="utf8",delete=False) as tmp:
@@ -860,6 +898,7 @@ class Store:
                     self.settle(job)
                 else:raise ValueError("当前没有正在制作的素材")
             elif action=="revise":
+                if job["mode"]=="rough" and args.get("materials"):raise ValueError("仅粗剪不能补充素材")
                 part=args.get("part");message=args.get("message")
                 if part not in job["parts"] or not isinstance(message,str) or (not message.strip() and not args.get("materials")) or len(message)>32000:raise ValueError("请填写有效分项的修改意见")
                 p=job["parts"][part]
@@ -904,8 +943,8 @@ class Store:
                     if not todo and all(p["status"]=="ready" for p in job["parts"].values()): self.settle(job)
             elif action=="save":
                 if job["status"] not in ("saving","saved","finished"):
-                    if job["status"]!="review" or any(p["status"]!="ready" for p in job["parts"].values()):raise ValueError("素材就绪后才能保存" if standalone else "三项成果就绪后才能保存")
-                    job.update(status="saving",stage="正在保存素材" if standalone else "正在打包",progress=0,error="");self.persist(job);launch(self.save,job)
+                    if job["status"]!="review" or any(p["status"]!="ready" for p in job["parts"].values()):raise ValueError("素材就绪后才能保存" if standalone else "粗剪视频就绪后才能保存" if job["mode"]=="rough" else "三项成果就绪后才能保存")
+                    job.update(status="saving",stage="正在保存素材" if standalone else "正在保存粗剪视频" if job["mode"]=="rough" else "正在打包",progress=0,error="");self.persist(job);launch(self.save,job)
             elif action=="open-folder":
                 if job["status"] not in ("saved","finished") or not job.get("archive"):raise ValueError("请先保存")
                 if os.name=="nt":os.startfile(str(Path(job["archive"]).parent))
@@ -926,10 +965,10 @@ class Store:
     def save(self,job):
         began=time.monotonic()
         try:
-            if job["mode"]=="script":
+            if job["mode"] in ("script","rough"):
                 rev=job["parts"]["video"]["revision"]
                 src=self.preview(job,"video",rev)
-                title=script_video.file_title(job["script"])
+                title=script_video.file_title(job["script"]) if job["mode"]=="script" else script_video.file_title(job["title"])+" · 粗剪"
                 target=self.export/(title+" · "+job["id"][:8]+" · "+str(rev))
                 target.mkdir(parents=True,exist_ok=True)
                 if target.is_symlink() or src.is_symlink():raise ValueError("请使用本期实际文件和目录")
@@ -937,7 +976,8 @@ class Store:
                 with tempfile.NamedTemporaryFile(dir=target,suffix=".partial",delete=False) as f:tmp=Path(f.name)
                 try:
                     shutil.copyfile(src,tmp)
-                    script_video.checked_clip(tmp,job["seconds"],frame=script_video.frame_spec(job))
+                    if job["mode"]=="rough":checked(tmp,"video")
+                    else:script_video.checked_clip(tmp,job["seconds"],frame=script_video.frame_spec(job))
                     if not filecmp.cmp(src,tmp,shallow=False):raise ValueError("保存内容和预览不一致")
                     os.replace(tmp,archive)
                 finally:tmp.unlink(missing_ok=True)
@@ -947,7 +987,9 @@ class Store:
                     self.persist(job)
                 return
             paths={p:self.preview(job,p,job["parts"][p]["revision"]) for p in PARTS}
-            title,content=publication(paths["text"],legacy_snapshot=True)
+            title,content=publication(paths["text"],legacy_snapshot=True,profile=job.get("standards"))
+            # Keep the complete title in the text and ZIP, even on short path filesystems.
+            stem=title if len(title.encode("utf-8"))<=180 and len(title)<=64 else title[:52].rstrip(" .")+"…"
             note=''
             sound_note=''
             if job.get("footagePolicy"):
@@ -967,11 +1009,11 @@ class Store:
             self.export.mkdir(parents=True,exist_ok=True)
             # Each job owns one output directory; identical release titles can coexist.
             revkey="-".join(str(job["parts"][part]["revision"]) for part in PARTS)
-            target=self.export/(title+" · "+job["id"][:8]+" · "+revkey)
-            if (target/(title+".zip")).exists() and "body" in read(paths["text"]):
+            target=self.export/(stem+" · "+job["id"][:8]+" · "+revkey)
+            if (target/(stem+".zip")).exists() and not job.get("standards") and "body" in read(paths["text"]):
                 target=target.with_name(target.name+" · 五标签")
             target.mkdir(exist_ok=True)
-            archive=target/(title+".zip")
+            archive=target/(stem+".zip")
             with tempfile.NamedTemporaryFile(dir=target,suffix=".partial",delete=False) as f:tmp=Path(f.name)
             try:
                 with ZipFile(tmp,"w",ZIP_STORED,allowZip64=True) as z:
@@ -1007,7 +1049,7 @@ class Store:
             branch=folder/"previews"/part
             for old in branch.iterdir():
                 if old.is_dir() and not old.is_symlink() and old.name.isdigit() and old.name!=str(p["revision"]):shutil.rmtree(old)
-        if job["mode"]=="script":
+        if job["mode"] in ("script","rough"):
             write(folder/"修改记录.json",[{"part":"video","feedback":msg["text"]}
                   for msg in job["parts"]["video"]["history"] if msg["role"]=="user"])
             return

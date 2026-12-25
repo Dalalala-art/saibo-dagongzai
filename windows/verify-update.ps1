@@ -7,9 +7,10 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $Root -ne 'D:\安装 验证\Studio') { th
 $fixture = Join-Path $env:RUNNER_TEMP 'saibo-upgrade'
 $old = "$fixture\old"
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$version = '1.3.0'
-$from = '1.2.9'
+$version = '1.4.0'
+$from = '1.3.0'
 New-Item -Type Directory -Path "$old\windows","$old\runtime\python" -Force | Out-Null
+Copy-Item "$PSScriptRoot\Studio.ico" "$old\windows\Studio.ico"
 Set-Content "$old\windows\start.py" '# offline handoff fixture'
 Set-Content "$old\Windows使用说明.txt" 'Test fixture'
 @'
@@ -29,7 +30,7 @@ class Fixture {
 & $compiler /nologo /target:exe /platform:x64 "/out:$old\runtime\python\python.exe" "$fixture\fake.cs"
 (Get-Content "$PSScriptRoot\Launcher.cs" -Raw -Encoding utf8).Replace($version,$from) |
     Set-Content -Encoding utf8BOM "$fixture\Launcher.cs"
-& $compiler /nologo /target:winexe /platform:x64 /define:UPDATE_PROOF /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /codepage:65001 "/out:$old\SaiboStudio.exe" "$fixture\Launcher.cs" "$PSScriptRoot\StudioUpdate.cs"
+& $compiler /nologo /target:winexe /platform:x64 "/win32icon:$old\windows\Studio.ico" /define:UPDATE_PROOF /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /codepage:65001 "/out:$old\SaiboStudio.exe" "$fixture\Launcher.cs" "$PSScriptRoot\StudioUpdate.cs"
 (Get-Content "$PSScriptRoot\setup.iss" -Raw -Encoding utf8).Replace($version,$from) |
     Set-Content -Encoding utf8BOM "$fixture\old.iss"
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DStage=$old" "/O$fixture" "$fixture\old.iss"

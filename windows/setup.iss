@@ -1,7 +1,7 @@
 [Setup]
 AppId=DalalalaArt.SaiboStudio
 AppName=赛博打工崽
-AppVersion=1.3.0
+AppVersion=1.4.0
 AppPublisher=Dalalala-art
 AppPublisherURL=https://github.com/Dalalala-art/saibo-dagongzai
 DefaultDirName={localappdata}\Programs\SaiboStudio
@@ -13,9 +13,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
+SetupIconFile={#Stage}\windows\Studio.ico
 UninstallDisplayIcon={app}\SaiboStudio.exe
-UninstallDisplayName=赛博打工崽 1.3.0
-OutputBaseFilename=SaiboStudio-1.3.0-Windows-x64-Setup
+UninstallDisplayName=赛博打工崽 1.4.0
+OutputBaseFilename=SaiboStudio-1.4.0-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

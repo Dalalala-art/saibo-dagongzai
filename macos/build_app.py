@@ -3,28 +3,13 @@ import argparse
 from pathlib import Path
 import platform
 import plistlib
+import shutil
 import subprocess
 import sys
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 MIN_MAC = "15.0"
 HERE = Path(__file__).resolve().parent
-
-
-def write_icon(target):
-    from PIL import Image, ImageDraw
-
-    # Same waveform and colours as the source edition.
-    image = Image.new("RGBA", (1024, 1024))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((66, 66, 958, 958), radius=202, fill="#142932")
-    draw.rounded_rectangle((130, 132, 896, 888), radius=162, fill="#1b3943")
-    for i, (height, color) in enumerate(((164, "#91ded7"), (324, "#bbf1e9"),
-                                         (442, "#f2fff7"), (258, "#bbf1e9"),
-                                         (123, "#91ded7"))):
-        x = 266 + i * 100
-        draw.rounded_rectangle((x, 512-height/2, x+80, 512+height/2), radius=40, fill=color)
-    image.save(target, format="ICNS")
 
 
 def compile_tool(source, target, frameworks):
@@ -68,7 +53,7 @@ def main():
     compile_tool(render_source, renderer, ("Foundation", "Metal"))
     compile_tool(observe.with_suffix(".m"), observe, ("Foundation", "Vision", "CoreGraphics"))
     compile_tool(HERE / "Launcher.m", executable, ("Cocoa", "WebKit", "UniformTypeIdentifiers"))
-    write_icon(icon)
+    shutil.copyfile(studio / "赛博打工崽/workbench/macos/Studio.icns", icon)
     plist.write_bytes(plistlib.dumps({
         "CFBundleExecutable": executable.name, "CFBundleIdentifier": "studio.saibo.desktop",
         "CFBundleDisplayName": "赛博打工崽", "CFBundleName": "赛博打工崽",

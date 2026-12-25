@@ -64,6 +64,7 @@ class _Timeline:
     pushes: tuple = ()
     framing: dict = None
     fixed_crop: tuple = ()
+    camera_only: bool = False  # Set by rough_export only, never read from a plan.
 
     @property
     def whole(self):
@@ -461,6 +462,8 @@ def _graph(t):
         prefix=''.join(chains)+''.join(f'[r{i}]' for i in range(len(runs)))
         prefix+=f'concat=n={len(runs)}:v=1:a=0,'
         base=[f'settb={t.tick}',f"setpts='{_retained_pts(t)}'"]
+    if t.camera_only:
+        return f"{prefix}{','.join(base)}[v]"
     if t.fixed_crop:
         x,y,w,h=t.fixed_crop
         base.extend([f'crop={w}:{h}:{x}:{y}:exact=1',f'scale={t.width}:{t.height}:flags=lanczos,setsar=1'])
@@ -512,8 +515,10 @@ def _encode(work, source, t, bitrate, stage, name, progress=None):
     graph_args=_graph_args(work,'composite',_graph(t))
     runs=_runs(t.cuts)
     inputs=['-noautorotate','-threads',max(1,4//len(runs)),'-i',source]*len(runs)
-    args=[*inputs,'-threads',2,'-f','concat','-safe',0,
-          '-protocol_whitelist','file','-i','layers.ffconcat','-filter_complex_threads',4,*graph_args,
+    if not t.camera_only:
+        inputs.extend(['-threads',2,'-f','concat','-safe',0,
+                       '-protocol_whitelist','file','-i','layers.ffconcat'])
+    args=[*inputs,'-filter_complex_threads',4,*graph_args,
           '-map','[v]','-an',*opts,path]
     if progress is None:
         _ff(work,*args)
@@ -532,7 +537,9 @@ def _mux(work, source, picture, t, out, plan):
     if t.whole and offset:
         inputs.extend(['-itsoffset',offset])
     inputs.extend(['-i',picture,'-i',source])
-    prepared=doctor_sound.prepare(source,t,plan)
+    prepared=(None,None,()) if t.camera_only else doctor_sound.prepare(source,t,plan)
+    if t.camera_only:
+        inputs.extend(['-map_chapters','-1'])
     mixed=prepared[1]
     if mixed is not None:
         pcm=Path(work).resolve()/'primary.f32'

@@ -197,6 +197,9 @@ def setup(args):
         meta_path = project / "project.json"
         if not meta_path.exists() and any(f.name not in {".DS_Store", ".setup.lock"} for f in project.iterdir()):
             raise ValueError("目标已有其他文件，请使用独立的新工程目录。")
+        rough = getattr(args, "rough_only", False)
+        if rough and (modern or args.packaging_only or args.disclaimer or args.doctor):
+            raise ValueError("仅粗剪不使用包装参数")
         packaging = args.packaging_only
         if meta_path.exists():
             packaging = packaging or json.loads(meta_path.read_text(encoding="utf-8")).get('packagingOnly', False)
@@ -210,6 +213,8 @@ def setup(args):
                 meta = {"source": str(source), "sourceSha256": signature, "duration": duration,
                         "title": args.title or source.stem, "doctor": args.doctor,
                         "disclaimer": bool(args.disclaimer)}
+                if rough:
+                    meta["roughOnly"] = True
                 if packaging:
                     meta["packagingOnly"] = True
                 if modern:
@@ -225,6 +230,8 @@ def setup(args):
                         if os.getenv("MEDICAL_MIXED_REVISION") == "doctor-mixed-20261224-r2":
                             meta["mixedRevision"] = os.environ["MEDICAL_MIXED_REVISION"]
                 save_json(meta_path, meta)
+            if rough != bool(meta.get("roughOnly")):
+                raise ValueError("工程处理方式已改变，请新建任务")
             if modern and meta.get("framingVersion"):
                 from doctor_camera import VERSION
                 from doctor_camera.measure import prepare as measure_source
@@ -243,6 +250,11 @@ def setup(args):
             else:
                 rows = transcript_for(project, source, signature, prepared)
         report_progress("timeline")
+        if rough:
+            # No default interval. Missing editorial decisions must not produce a false success.
+            if not (project / "plan.json").exists():
+                save_json(project / "plan.json", {"keep": []})
+            return
         if modern and meta.get("packagingStandard"):
             from doctor_camera import STANDARD
             if meta["packagingStandard"] != STANDARD:
@@ -343,6 +355,7 @@ if __name__ == "__main__":
         parser.add_argument("project", type=Path)
         parser.add_argument("--title")
         parser.add_argument("--packaging-only", action="store_true", help="已粗剪素材，保留原速、切点、画面长度和完整原声")
+        parser.add_argument("--rough-only", action="store_true")
         parser.add_argument("--doctor", default="")
         parser.add_argument("--disclaimer", action="store_true")
         try:

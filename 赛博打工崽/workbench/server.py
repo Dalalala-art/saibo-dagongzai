@@ -46,7 +46,7 @@ def public_assets(config):
     return config
 
 class API(BaseHTTPRequestHandler):
-    server_version="SaiboStudio/1.3.0"
+    server_version="SaiboStudio/1.4.0"
     def log_message(self,*args):pass
     def send_bytes(self,status,data,mime,extra=()):
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
@@ -115,6 +115,9 @@ class API(BaseHTTPRequestHandler):
         return self.dispatch(write,url,path,parts,portal,store,catalog)
 
     def dispatch(self,write,url,path,parts,portal,store,catalog):
+        if path=="/api/standards" or path.startswith("/api/standards/"):
+            import standards
+            return standards.route(self,store,path,write)
         if portal and path=="/api/windows":
             if write:
                 n=int(self.headers.get("Content-Length","0"))
@@ -185,7 +188,7 @@ class API(BaseHTTPRequestHandler):
         payload=json.loads(self.rfile.read(n) or b"{}")
         if not isinstance(payload,dict):raise ValueError("请求格式无效")
         if path=="/api/jobs":
-            if portal:portal.require(payload)
+            if portal:portal.require({"mode":"rough"} if payload.get("mode")=="rough" else payload)
             return self.reply(store.create(payload),201)
         if parts[:2]==["api","jobs"] and len(parts)==4:return self.reply(store.act(parts[2],parts[3],payload))
         raise KeyError("无此接口")

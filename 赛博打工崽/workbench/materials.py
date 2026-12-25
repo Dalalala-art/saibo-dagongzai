@@ -22,6 +22,7 @@ def valid(ext,b):
 def stage(store,key,part,name,size,stream):
     with store.lock:
         job=store.get(key)
+        if job.get("mode")=="rough":raise ValueError("仅粗剪不接受补充素材")
         if part not in job['parts'] or not job['prepared'] or job['status']=='saving':
             raise ValueError('当前项目尚不能补充素材')
     return _receive(store,f'material-{key}-{part}',name,size,stream)

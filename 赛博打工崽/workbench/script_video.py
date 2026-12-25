@@ -145,7 +145,8 @@ def visual_direction(job, style):
 
 def instruction(job, directory, catalog, feedback):
     style = style_for(job, catalog)
-    direction = visual_direction(job, style)
+    from material_skills import brief as material_brief
+    direction = visual_direction(job, style) + "\n" + material_brief(job, style)
     route = atlas_execution(directory, style) if style["id"] == DEFAULT_STYLE else ""
     seconds = job["seconds"]
     frame = frame_spec(job)

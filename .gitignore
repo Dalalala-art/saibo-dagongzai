@@ -41,3 +41,4 @@ templates/medical-tablet/doctor_camera/observe
 *.webp
 
 !docs/workbench.png
+!赛博打工崽/workbench/public/studio.png

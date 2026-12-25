@@ -5,15 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>赛博打工崽</title>
+<link rel="icon" type="image/png" sizes="128x128" href="/studio.png">
 <link rel="stylesheet" href="/style.css">
 <script defer src="/windows.js"></script>
 <script defer src="/update.js"></script>
+<script defer src="/standards.js"></script>
 <script defer src="/ui.js"></script>
 </head>
 <body>
 <header class="topbar"><div class="nav-in">
-<button class="brand" type="button" id="brand" aria-label="赛博打工崽首页"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span>赛博打工崽</button>
+<button class="brand" type="button" id="brand" aria-label="赛博打工崽首页"><img class="brand-mark" src="/studio.png" width="36" height="36" alt="">赛博打工崽</button>
 <nav aria-label="主导航"><button id="nav-home" class="nav-item selected">工作台</button><button id="nav-library" class="nav-item">项目库</button>
+  <button id="open-standards" class="nav-item" type="button" title="发布标准" aria-label="发布标准" aria-haspopup="dialog" aria-controls="standards-dialog" hidden>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h2m4 0h8M3 14h8m4 0h2"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+    <span>发布标准</span>
+  </button>
   <button id="check-update" type="button" class="nav-item" aria-haspopup="dialog" aria-controls="update-dialog" hidden>
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 8a7 7 0 1 0-.3 4M17 3v5h-5M10 6.7v6m-2.4-2.4 2.4 2.4 2.4-2.4"/></svg>
     <span>检查更新</span>
@@ -35,6 +41,10 @@
   </div>
 </div>
 <section id="doctor-panel" aria-labelledby="tab-doctor">
+<aside id="standards-reminder" hidden>
+  <span>还没有设置封面标准。可以上传参考封面，指定人物位置和标题排版。</span>
+  <button type="button" aria-haspopup="dialog" aria-controls="standards-dialog">去设置</button>
+</aside>
 <input id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.mkv,.webm,.avi,.mts,.m2ts" hidden>
 <button type="button" id="drop" data-video-drop class="drop">
   <span class="drop-art" aria-hidden="true"><i></i><b><em></em></b></span>
@@ -43,7 +53,9 @@
 </button>
 <fieldset id="modes" class="field"><legend>原片处理</legend>
 <div class="modes"><label><input type="radio" name="mode" value="fine"><span class="choice"><span class="radio"></span>需要精细化粗剪</span></label>
-<label><input type="radio" name="mode" value="packaging"><span class="choice"><span class="radio"></span>已经粗剪，只做包装</span></label></div>
+<label><input type="radio" name="mode" value="packaging"><span class="choice"><span class="radio"></span>已经粗剪，只做包装</span></label>
+<label><input type="radio" name="mode" value="rough" aria-describedby="rough-info"><span class="choice"><span class="radio"></span>仅粗剪</span></label></div>
+<p id="rough-info" role="status" hidden>只剪掉口误、无效重复和多余停顿，保留原画与原声。不加素材、字幕、配乐或音效，只导出视频。</p>
 </fieldset>
 <fieldset id="edit-modes" class="field">
   <legend>剪辑包装</legend>
@@ -225,6 +237,70 @@
     <button id="update-close" class="secondary" type="button" autofocus>关闭</button>
     <button id="update-cancel" class="secondary" type="button" hidden>取消下载</button>
     <button id="update-action" class="primary" type="button" hidden>更新并重启</button>
+  </div>
+</dialog>
+<dialog id="standards-dialog" aria-labelledby="standards-heading">
+  <div class="std-head"><h2 id="standards-heading">发布标准</h2>
+    <button id="std-close" type="button" aria-label="关闭发布标准">×</button>
+  </div>
+  <div class="std-scroll">
+    <p class="std-lead">保存在本机，供后续医生素材任务使用。仅粗剪和已有任务不受影响。</p>
+    <fieldset id="std-fields" disabled>
+      <div class="std-ref">
+        <img id="std-image" alt="参考封面" hidden>
+        <div>
+          <div class="std-row">
+            <input type="file" id="std-file" accept="image/png,image/jpeg,image/webp" aria-label="参考封面文件" hidden>
+            <button type="button" id="std-upload">上传参考封面</button>
+            <button type="button" id="std-remove" hidden>移除</button>
+            <span>PNG、JPG 或 WebP，最大 10 MB</span>
+          </div>
+          <p id="std-analysis">用参考图拆解构图、配色和文字排版，复刻时使用本期人物和标题。</p>
+          <div class="std-row" id="std-ai" hidden>
+            <button type="button" id="std-analyze" aria-describedby="std-usage">拆解封面</button>
+            <span id="std-usage">会把参考图交给 Codex，使用本人账号额度。</span>
+          </div>
+        </div>
+      </div>
+      <label class="std-field" for="std-cover"><strong>封面排版</strong>
+        <textarea id="std-cover" rows="2" placeholder="人物位置、标题行数与配色，哪些区域需要留白"></textarea>
+      </label>
+      <div class="std-field">
+        <div class="std-line">
+          <label for="std-title"><strong>发布标题</strong></label>
+          <label>最多 <input type="number" id="std-titleLimit" min="1" max="100" step="1" required> 字</label>
+        </div>
+        <textarea id="std-title" rows="2" placeholder="例如，先提出观众关心的问题，避免夸张结论"></textarea>
+      </div>
+      <div class="std-field">
+        <div class="std-line">
+          <label for="std-body"><strong>正文文案</strong></label>
+          <label><input type="checkbox" id="std-bodyEnabled" aria-controls="std-body"> 生成正文</label>
+        </div>
+        <textarea id="std-body" rows="2" placeholder="开场、语气、段落与结尾的要求" hidden></textarea>
+      </div>
+      <div class="std-field">
+        <div class="std-line">
+          <label for="std-tags"><strong>标签</strong></label>
+          <label>共 <input type="number" id="std-tagCount" min="0" max="30" step="1" required> 个</label>
+        </div>
+        <div id="std-tagFields">
+          <label class="std-fixed">固定标签
+            <input type="text" id="std-fixedTags" placeholder="用空格隔开，计入总数，可留空">
+          </label>
+          <textarea id="std-tags" rows="2" placeholder="希望覆盖的话题、常用词和需要避开的标签"></textarea>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+  <div class="std-foot">
+    <div>
+      <p id="std-status" role="status"></p>
+      <p id="std-error" role="alert" hidden></p>
+    </div>
+    <button type="button" class="secondary" id="std-discard" hidden>放弃修改</button>
+    <button type="button" class="secondary" id="std-reload" hidden>重新读取</button>
+    <button type="button" id="std-save" class="primary" disabled>保存标准</button>
   </div>
 </dialog>
 </body></html>
