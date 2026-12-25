@@ -23,7 +23,7 @@ python="$PWD/runtime/python/bin/python3"
 "$python" -B -X utf8 macos/start.py --verify
 "$python" -B -X utf8 macos/start.py --verify-media
 "$python" -B -X utf8 macos/start.py --verify-render
-if ! "$python" -I -c 'import sys,subprocess;subprocess.run([sys.argv[1],"--smoke-test"],check=True,timeout=95)' "$app/Contents/MacOS/SaiboStudio"; then
+if ! "$python" -I -B -c 'import sys,subprocess;subprocess.run([sys.argv[1],"--smoke-test"],check=True,timeout=95)' "$app/Contents/MacOS/SaiboStudio"; then
     tail -40 "$HOME/Library/Application Support/SaiboStudio/launcher.log" || true
     exit 1
 fi
