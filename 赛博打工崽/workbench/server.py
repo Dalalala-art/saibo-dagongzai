@@ -107,7 +107,7 @@ class API(BaseHTTPRequestHandler):
             return self.reply(portal.status())
         if not write:
             if path=="/api/health":
-                return self.reply({"app":APP,"version":1,"windowsVersion":os.getenv("SAIBO_WIN_VERSION")})
+                return self.reply({"app":APP,"version":1,"windowsVersion":os.getenv("SAIBO_WIN_VERSION"),"macVersion":os.getenv("SAIBO_MAC_VERSION"),"pid":os.getpid()})
             if path=="/api/config":
                 memory()
                 config={**catalog,"script":SCRIPT_CONFIG,"models":MODELS,"efforts":EFFORTS,"defaultModel":DEFAULT_MODEL,"defaultModels":DEFAULT_MODELS,
@@ -189,7 +189,7 @@ def main(portal=None):
     p.add_argument("--data",type=Path,default=STUDIO/"任务数据")
     p.add_argument("--export",type=Path,default=STUDIO/"发布包")
     a=p.parse_args()
-    if sys.platform=="darwin":os.environ["PATH"]=os.pathsep.join([str(Path.home()/".local/bin"),"/opt/homebrew/bin","/usr/local/bin",os.environ.get("PATH","")])
+    if sys.platform=="darwin" and not os.getenv("SAIBO_MAC_VERSION"):os.environ["PATH"]=os.pathsep.join([str(Path.home()/".local/bin"),"/opt/homebrew/bin","/usr/local/bin",os.environ.get("PATH","")])
     os.umask(0o077);a.data.mkdir(parents=True,exist_ok=True)
     with (a.data/"server.lock").open("a+") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)

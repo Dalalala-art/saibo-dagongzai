@@ -1,5 +1,6 @@
 """Offline packaging regression with local test patterns and silent AAC only."""
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
@@ -32,9 +33,9 @@ def run(folder):
            "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-c:a", "aac", source)
     original = doctor_edit.digest(source)
-    if sys.platform == "win32":
+    if sys.platform == "win32" or os.getenv("SAIBO_MAC_VERSION"):
         from doctor_camera import OBSERVATIONS, measure, mixed, mixed_camera
-        # Exercise the packaged OpenCV classifiers and FFmpeg's simultaneous
+        # Exercise the packaged Vision or OpenCV worker and FFmpeg's simultaneous
         # display and lightness streams without needing faces or any network.
         camera = folder / "取景 测试"
         camera.mkdir()
@@ -46,12 +47,13 @@ def run(folder):
         observations = camera / OBSERVATIONS
         assert stamp == doctor_edit.digest(observations)
         data = json.loads(observations.read_bytes())
-        assert data["detector"] == "opencv-haar"
+        if sys.platform == "win32":
+            assert data["detector"] == "opencv-haar"
         assert data["sourceSha256"] == original and data["display"] == [540, 960]
         assert [r["n"] for r in data["frames"]] == list(range(90))
         assert data["voiceDb"] and any(r["delta"][0] > 0 for r in data["frames"])
         assert measure.prepare(camera, source, original, 30, 3) == stamp
-        print("Verified the Windows camera worker, 90 frame observations and cache reuse.")
+        print("Verified the native camera worker, 90 frame observations and cache reuse.")
     project = folder / "video"
     assets = project / "assets"
     assets.mkdir(parents=True)

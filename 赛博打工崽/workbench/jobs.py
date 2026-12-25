@@ -575,7 +575,8 @@ class Store:
         if modern:
             read_dirs.extend([HERE/"doctor_cues.py", HERE/"doctor_sound.py", HERE/"doctor_beats.py", HERE/"doctor_mixed_editorial.py", HERE/"doctor_structure.py"])
             if job.get("soundPolicy"):
-                read_dirs.extend([HERE/"doctor_sfx",HERE/"doctor_bgm"])
+                media=Path(os.getenv("CYBERSTUDIO_MEDIA_DIR") or HERE)
+                read_dirs.extend([media/"doctor_sfx",media/"doctor_bgm"])
             read_dirs.extend([runtime,*(HERE/n for n in ("doctor_render.py","doctor_export.py","doctor_edit.py",
                                                           "doctor_layers.cjs","doctor_caption.js","doctor_inserts.py",
                                                           "render_slot.py","doctor_cache.py","doctor_flash.py"))])
@@ -1030,7 +1031,7 @@ class Store:
                 and not re.search(r"不确定|再考虑|要不要|是否|[？?]",r["feedback"])]
         if stable:
             with self.lock:
-                dest=STUDIO/"审片沉淀.md";mark=f"<!-- archive {Path(job['archive']).parent.name} -->"
+                dest=Path(os.getenv("SAIBO_HOME") or STUDIO)/"审片沉淀.md";mark=f"<!-- archive {Path(job['archive']).parent.name} -->"
                 old=dest.read_text() if dest.exists() else "# 医生项目长期审片规则\n"
                 if mark not in old:
                     new=old+"\n"+mark+"\n"+f"## {now()[:10]} · {job['title']}\n\n"

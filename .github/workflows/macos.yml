@@ -45,3 +45,35 @@ jobs:
           "$STUDIO_RUNTIME/python/bin/python3" -I -c 'import platform, faster_whisper, numpy, PIL, os;assert platform.machine()==os.environ["STUDIO_ARCH"]'
           "$STUDIO_RUNTIME/node/bin/node" -e 'const {chromium}=require("playwright"); chromium.launch().then(b=>b.close()).catch(e=>{console.error(e);process.exitCode=1})'
           "$STUDIO_RUNTIME/codex/codex" --version
+      - name: Test native package selection
+        run: |
+          /bin/bash install/test-macos.sh
+          /bin/bash install/macos.sh --platform
+      - name: Build and verify disk image
+        run: bash macos/package.sh
+      - name: Test installed app, video pipeline and native window
+        run: bash macos/check_dmg.sh
+      - name: Retain tested DMG and SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaiboStudio-macOS-${{ matrix.arch }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+  windows:
+    name: Windows installation selector
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test selection and check public Windows release
+        shell: powershell
+        run: |
+          .\install\test-windows.ps1
+          # Hosted Windows Server is intentionally blocked for actual installation.
+          . .\install\windows.ps1
+          $asset = Get-SaiboRelease
+          Write-Output $asset.Url $asset.Digest

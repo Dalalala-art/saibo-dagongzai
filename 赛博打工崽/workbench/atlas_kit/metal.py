@@ -42,10 +42,16 @@ def produce(args, tmp):
     if not 0 <= first <= last < frames:
         raise ValueError("抽帧范围须从零起且在本期时长内")
     validate_scene()
-    binary = tmp/"render"
-    env = {**os.environ, "TMPDIR":str(tmp), "CLANG_MODULE_CACHE_PATH":str(tmp/"modules")}
-    subprocess.run(["clang++", "-std=c++17", "-O3", "-fobjc-arc", "-framework", "Foundation",
-                    "-framework", "Metal", str(HERE/"render.mm"), "-o", str(binary)], check=True, env=env)
+    if "SAIBO_METAL_RENDERER" in os.environ:
+        binary = Path(os.environ["SAIBO_METAL_RENDERER"])
+        if not binary.is_absolute() or not binary.is_file() or not os.access(binary, os.X_OK):
+            raise ValueError("安装包内的 Metal 渲染程序缺失或不可执行，请重新安装工作台")
+    else:
+        # The source edition still builds the same scene-independent host on demand.
+        binary = tmp/"render"
+        env = {**os.environ, "TMPDIR":str(tmp), "CLANG_MODULE_CACHE_PATH":str(tmp/"modules")}
+        subprocess.run(["clang++", "-std=c++17", "-O3", "-fobjc-arc", "-framework", "Foundation",
+                        "-framework", "Metal", str(HERE/"render.mm"), "-o", str(binary)], check=True, env=env)
     cmd = [str(binary), str(w), str(h), str(args.samples), str(first), str(last)]
     if len(selected)>1:
         cmd[4:]=["--frames", *map(str,selected)]
