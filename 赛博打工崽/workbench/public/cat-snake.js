@@ -42,3 +42,5 @@ addEventListener('keydown',ev=>{const map={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],Arro
 let touch=null;canvas.addEventListener('pointerdown',ev=>{touch={x:ev.clientX,y:ev.clientY}});canvas.addEventListener('pointerup',ev=>{if(!touch)return;const dx=ev.clientX-touch.x,dy=ev.clientY-touch.y;touch=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause(true)});
 snake=startSnake.map(p=>({...p}));draw(performance.now());
+
+if(embedded)addEventListener('keydown',e=>{if(e.key==='Escape')endGame()});

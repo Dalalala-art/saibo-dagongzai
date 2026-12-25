@@ -42,7 +42,11 @@ def verify(http):
                         "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-"], check=True, timeout=120)
         print("Decoded", ref)
     with get("/") as r:
-        assert r.headers["X-Frame-Options"] == "DENY" and b'play-cat' in r.read()
+        home = r.read()
+        assert r.headers["X-Frame-Options"] == "DENY" and b'play-cat' in home
+        player = home.split(b'class="theatre"', 1)[1].split(b'</div>', 1)[0]
+        assert b'id="loop"' in player and b'<section id="cat-game"' in player
+        assert b'<dialog id="cat-game"' not in home
     with get("/cat-snake.html?embedded=1") as r:
         assert r.headers["X-Frame-Options"] == "SAMEORIGIN" and b'id="board"' in r.read()
     for resource in ("cat-snake.css", "cat-snake.js", "cat-snake-character.jpeg",

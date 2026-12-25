@@ -624,27 +624,16 @@ dialog.revision-panel { max-height: calc(100dvh - 32px); overflow-y: auto; }
 #play-cat { display:flex; align-items:center; gap:8px; background:#efedf7; color:#514d72; font-size:14px; font-weight:600; padding:5px 15px 5px 6px; border-radius:22px; }
 #play-cat img { border-radius:50%; }
 #play-cat:hover,#end-game:hover { background:#e2ddf2; }
-#cat-game { margin:auto; padding:12px; border:0; background:#e9e6f1; width:min(786px,max(400px,100dvh - 265px)); max-width:calc(100% - 16px); max-height:calc(100dvh - 16px); }
-.cat-game-bar { position:sticky; top:-12px; z-index:1; padding:10px 0; margin-top:-12px; background:#e9e6f1; font-size:14px; color:#514d72; }
-#cat-game-status { flex:1; padding-left:4px; font-weight:600; }
-.cat-game-bar button { padding:8px 12px; border-radius:18px; white-space:nowrap; }
-#end-game { background:#faf9ff; }
+#cat-game { position:absolute; inset:0; background:#f5f3fb; }
+#cat-snake-frame { display:block; width:100%; height:100%; border:0; }
+.cat-game-bar { color:#676080; font-size:13px; min-height:42px; }
+.cat-game-bar button { padding:9px 14px; border-radius:19px; white-space:nowrap; }
+#end-game { color:#514d72; background:#efedf7; }
 #see-now { background:#65578f; color:white; }
-#cat-game-area { container-type:inline-size; }
-#cat-snake-frame { display:block; width:100%; height:calc(100cqw + 175px); border:0; }
-@media(min-height:855px) {
-  #cat-game { width:min(786px,max(400px,100dvh - 325px)); }
-  #cat-snake-frame { height:calc(100cqw + 230px); }
-}
-@media(min-width:800px) and (min-height:950px) {
-  #cat-game { width:786px; }
-  #cat-snake-frame { height:840px; }
-}
-@media(max-width:380px) {
+.wait { container-type:inline-size; }
+@container (max-width:540px) {
+  .theatre:has(#cat-game:not([hidden])) { min-height:min(550px,calc(100cqw + 132px)); }
   .cat-game-bar { gap:6px; font-size:13px; }
-  .cat-game-bar button { padding-inline:8px; }
+  .cat-game-bar button { padding-inline:10px; }
 }
-@media(max-width:408px) {
-  #cat-game-area { height:calc(100vw + 100px); overflow:clip; }
-  #cat-snake-frame { width:125%; height:calc(125cqw + 175px); transform:scale(.8); transform-origin:top left; }
-}
+.wait:has(#cat-game:not([hidden])) .theatre { width:100%; }

@@ -60,7 +60,7 @@ function show(next){
     leaveLibrary();
     if(location.hash==='#library')history.replaceState(null,'',location.pathname+location.search);
   }
-  if(!['wait','review','success'].includes(next))catGame.close();
+  if(page==='wait' && next!=='wait')leaveGame(false);
   if(page==='wait' && next!=='wait'){stopWait();$('play-cat').hidden=true;}
   page=next;
   for(const p of pages)$(p).hidden=p!==next;
@@ -633,40 +633,60 @@ function drawProgress(){
   }
   box.hidden=false;
 }
-// Keep job polling and the normal review/retry screens alive behind the game.
+// Swap only the contents of the waiting player. Keep polling until the user leaves.
 const catGame=$('cat-game');
 function syncCatGame(){
   const states=Object.values(job.parts||{}).map(p=>p.status);
   const issue=states.includes('question')?'需要你确认':
     job.status==='failed'||states.includes('failed')?'任务需要处理':'';
   const ready=job.status==='review'?'可以预览了':['saved','finished'].includes(job.status)?'保存完成':'';
-  $('play-cat').hidden=job.status!=='processing'||!!issue||!!job.parts?.video?.cancelRequested;
-  if(!catGame.open)return;
-  if(catGame.dataset.job!==job.id){catGame.close();return;}
+  if(!catGame.hidden && catGame.dataset.job!==job.id)leaveGame(false);
+  $('play-cat').hidden=!catGame.hidden||job.status!=='processing'||!!issue||!!job.parts?.video?.cancelRequested;
+  if(catGame.hidden)return;
   const message=issue||ready||(states.includes('reconnecting')?'等待自动重连':'制作仍在继续');
   if($('cat-game-status').textContent!==message)$('cat-game-status').textContent=message;
   $('see-now').hidden=!issue&&!ready;
 }
 $('play-cat').onclick=()=>{
-  if(page!=='wait'||$('play-cat').hidden||catGame.open)return;
-  const frame=el('iframe');
-  frame.id='cat-snake-frame';frame.title='贪吃猫 · 陪初一找鸡胸肉';
-  frame.src='/cat-snake.html?embedded=1&v=23';
+  if(page!=='wait'||$('play-cat').hidden||!catGame.hidden)return;
+  const video=$('loop'),frame=el('iframe');
+  video.pause();video.hidden=true;
+  $('wait-mute').hidden=true;
+  catGame.parentElement.hidden=false;
   catGame.dataset.job=job.id;
-  $('cat-game-area').replaceChildren(frame);
-  catGame.showModal();syncCatGame();
-  $('loop').pause();
+  catGame.hidden=false;
+  $('play-cat').setAttribute('aria-expanded','true');
+  $('end-game').parentElement.hidden=false;
+  frame.id='cat-snake-frame';frame.title='贪吃猫 · 陪初一找鸡胸肉';
+  frame.src='/cat-snake.html?embedded=1&v=24';
+  catGame.replaceChildren(frame);
+  syncCatGame();
 };
-$('end-game').onclick=$('see-now').onclick=()=>catGame.close();
-window.addEventListener('message',event=>{
-  if(!catGame.open||event.origin!==location.origin||event.data?.type!=='dalala-cat-snake:end')return;
-  const frame=$('cat-snake-frame');
-  if(frame&&event.source===frame.contentWindow)catGame.close();
+function leaveGame(resume=true){
+  if(catGame.hidden)return;
+  catGame.hidden=true;
+  catGame.replaceChildren();
+  $('end-game').parentElement.hidden=true;
+  $('play-cat').setAttribute('aria-expanded','false');
+  const video=$('loop');
+  video.hidden=false;
+  catGame.parentElement.hidden=!config.waits?.length;
+  if(!resume||page!=='wait')return;
+  acceptJob(job);
+  if(page==='wait' && waitActive){
+    $('wait-mute').hidden=false;
+    video.play().catch(()=>{});
+  }
+  if(!$('play-cat').hidden)$('play-cat').focus({preventScroll:true});
+}
+$('end-game').onclick=$('see-now').onclick=()=>leaveGame();
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!catGame.hidden&&!document.querySelector('dialog[open]'))leaveGame();
 });
-catGame.addEventListener('close',()=>{
-  if(catGame.open)return;
-  $('cat-game-area').replaceChildren();
-  if(page==='wait'&&waitActive)$('loop').play().catch(()=>{});
+window.addEventListener('message',event=>{
+  if(catGame.hidden||event.origin!==location.origin||event.data?.type!=='dalala-cat-snake:end')return;
+  const frame=$('cat-snake-frame');
+  if(frame&&event.source===frame.contentWindow)leaveGame();
 });
 function stopWait(){
   waitActive=false;const v=$('loop');v.pause();v.removeAttribute('src');v.load();$('wait-mute').hidden=true;
@@ -683,7 +703,7 @@ function updateWaitMute(){
   $('wait-mute').textContent=$('loop').muted?'解除静音':'静音';
 }
 function playWait(){
-  if(!waitActive)return;
+  if(!waitActive||!catGame.hidden)return;
   const v=$('loop'),item=config.waits[waitIndex%config.waits.length];
   v.src=mediaURL(item.url||('/media/wait/'+encodeURIComponent(item.id)));v.volume=.74;
   const currentURL=v.src;
@@ -694,10 +714,10 @@ function playWait(){
     }
   });
 }
-$('loop').addEventListener('ended',()=>{if(waitActive){waitIndex=(waitIndex+1)%config.waits.length;playWait();}});
-$('loop').addEventListener('playing',()=>{waitErrorCount=0;if(catGame.open)$('loop').pause();});
+$('loop').addEventListener('ended',()=>{if(waitActive&&catGame.hidden){waitIndex=(waitIndex+1)%config.waits.length;playWait();}});
+$('loop').addEventListener('playing',()=>{waitErrorCount=0;if(!catGame.hidden)$('loop').pause();});
 $('loop').addEventListener('error',()=>{
-  if(!waitActive)return;
+  if(!waitActive||!catGame.hidden)return;
   waitErrorCount++;
   if(waitErrorCount>=config.waits.length){$('wait-error').textContent='等待动画暂时加载失败，制作任务仍在执行。';return;}
   waitIndex=(waitIndex+1)%config.waits.length;playWait();
@@ -788,6 +808,14 @@ function acceptJob(data){
       (solo?(waitingAnswer?'需要你确认':script?'正在制作视频':'正在粗剪'):'正在处理视频');
     if(paused)$('wait-title').textContent='等待自动重连';
     drawReconnect('wait',reconnecting);drawProgress();drawWaitIssues();drawCancel();return;
+  }
+  if(!catGame.hidden && ['review','saved','finished'].includes(status)){
+    $('wait-title').textContent=status==='review'?'制作完成':'保存完成';
+    setProgress($('cat-game-status').textContent,100);
+    $('wait-reconnect').replaceChildren();
+    $('work-status').hidden=true;
+    $('wait-process').hidden=true;
+    drawWaitIssues();drawCancel();return;
   }
   if(status==='saved' || status==='finished'){
     if(!reviewSession && !job.historical){

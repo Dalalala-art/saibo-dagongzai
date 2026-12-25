@@ -26,10 +26,50 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none}
 @media(max-width:740px){.game-page{padding:0;background:var(--paper)}.game-card{min-height:100svh;padding:14px 12px 18px;border:0;border-radius:0;box-shadow:none}.game-header{margin-bottom:11px}.game-brand img{width:40px;height:40px;border-radius:12px}.game-brand h1{font-size:19px}.scorebar{gap:8px;padding:9px 10px}.scorebar>div{display:grid;gap:1px}.scorebar small{display:none}.scorebar strong{font-size:19px}.scorebar span{font-size:11px}.pause-button{padding:7px 11px;font-size:12px}.board-shell{border-radius:18px}.controls{display:block}.hint{font-size:12px}.overlay-card{padding:27px 20px}.overlay-card h2{font-size:24px}}
 @media(max-height:760px) and (max-width:740px){.game-brand span{display:none}.game-card{padding-top:9px}.game-header{margin-bottom:7px}.scorebar{margin-bottom:8px}.hint{display:none}.controls{margin-top:8px}.controls button{height:42px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-body.embedded{min-height:0;background:transparent}
-body.embedded .game-page{display:block;min-height:0;padding:0;background:transparent}
-body.embedded .game-card{width:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
-body.embedded .game-header{display:none}
-body.embedded .scorebar{margin:0 auto 12px}
-body.embedded .board-shell{width:min(100%,720px)}
-body.embedded .hint{margin-bottom:0}
+/* In the waiting player the board and controls share the video footprint. */
+body.embedded{background:#f5f3fb;min-height:0}
+.embedded .game-page{display:block;min-height:0;padding:0;background:transparent}
+.embedded .game-card{display:grid;width:100%;height:100svh;min-height:0;padding:3vh;gap:2vh 4vh;
+ grid-template-columns:94vh 1fr;grid-template-rows:auto auto 1fr auto;
+ align-items:center;border:0;border-radius:0;box-shadow:none;background:transparent;backdrop-filter:none}
+.embedded .board-shell{grid-column:1;grid-row:1/-1;width:100%;box-shadow:none;border-radius:14px}
+.embedded .game-header,.embedded .scorebar,.embedded .hint,.embedded .controls{margin:0;grid-column:2}
+.embedded .game-header{display:flex;gap:4px}
+.embedded .game-brand{gap:8px}
+.embedded .game-brand span{display:none}
+.embedded .game-brand img,.embedded .icon-button{width:clamp(28px,9vh,44px);height:clamp(28px,9vh,44px);border-radius:50%}
+.embedded .game-brand h1{font-size:clamp(15px,4.7vh,22px);color:var(--night)}
+.embedded .scorebar{display:grid;grid-template-columns:repeat(3,1fr);gap:2vh 4px;padding:2.4vh}
+.embedded .scorebar>div{display:grid;gap:4px;text-align:center;justify-content:center}
+.embedded .scorebar small,.embedded .hint{display:none}
+.embedded .pause-button{grid-column:1/-1;min-height:30px;padding:1.5vh}
+.embedded .controls{display:block;align-self:center}
+.embedded .controls button{width:clamp(38px,13vh,62px);height:clamp(30px,11vh,54px);font-size:18px}
+.embedded .overlay{padding:6px}
+.embedded .overlay-card{width:92%;padding:clamp(12px,4vh,26px)}
+.embedded .overlay-card h2{font-size:clamp(17px,6vh,26px);margin:5px 0}
+.embedded .overlay-card p{font-size:clamp(12px,3.6vh,15px);margin-bottom:12px;line-height:1.5}
+.embedded .overlay-card small{margin-top:10px}
+.embedded .primary,.embedded .secondary{min-height:34px;padding:9px 14px;font-size:14px}
+.embedded .death-cat,.embedded .cat-orbit{width:clamp(32px,14vh,62px);height:clamp(32px,14vh,62px)}
+@media(max-aspect-ratio: 3/2){
+  .embedded .game-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px}
+  .embedded .game-header{display:none}
+  .embedded .scorebar{display:flex;grid-column:1;grid-row:1;gap:5px;padding:5px 8px}
+  .embedded .scorebar>div{display:flex;gap:3px}
+  .embedded .scorebar strong{font-size:16px}
+  .embedded .pause-button{padding:5px 8px}
+  .embedded .board-shell{grid-column:1;grid-row:2;width:min(100%,calc(100svh - 122px))}
+  .embedded .controls,.embedded .controls>div{display:flex;align-items:center;justify-content:center;gap:8px}
+  .embedded .controls{grid-column:1;grid-row:3}
+  .embedded .controls button{margin:0;width:46px;height:38px}
+  .embedded .overlay-card{padding:12px}
+  .embedded .overlay-card h2{font-size:18px}
+  .embedded .overlay-card p{font-size:13px}
+  .embedded .cat-orbit,.embedded .death-cat{display:none}
+}
+@media(max-height:295px),(max-width:320px){
+  .embedded .overlay-card small,.embedded .death-cat,.embedded .cat-orbit{display:none}
+  .embedded .end-actions{gap:4px}
+  .embedded .primary,.embedded .secondary{padding:6px 9px;font-size:13px}
+}
