@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="工作台 ") as folder:
         config=read("/api/config")
         assert len(config["editModes"])==4 and len(config["styles"])==6 and "windows" in config
         assert not config["autoApprovals"] and not read("/api/jobs")["jobs"]
-        assert read("/api/health")["windowsVersion"]=="1.1.0"
+        assert read("/api/health")["windowsVersion"]=="1.3.0"
         for token,code in [("",403),(config["token"],400)]:
             payload=json.dumps({"action":"unsupported"}).encode()
             try:

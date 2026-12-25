@@ -162,7 +162,7 @@ def self_test():
             try:
                 session.pipe=proc
                 threading.Thread(target=session.read,args=(proc,session.events),daemon=True).start()
-                info=session.call("initialize",{"clientInfo":{"name":"saibo-studio","title":"Studio","version":"1.1.0"}},timeout=35)
+                info=session.call("initialize",{"clientInfo":{"name":"saibo-studio","title":"Studio","version":os.environ["SAIBO_WIN_VERSION"]}},timeout=35)
                 assert info
                 session.write({"method":"initialized","params":{}})
                 print("Codex app-server initialize OK")

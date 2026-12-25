@@ -1,7 +1,13 @@
 name: Windows installer
 on:
   push:
-    branches: [windows-v1.1.0]
+    branches: ['desktop-v*']
+    paths-ignore:
+      - 'macos/**'
+      - '.github/workflows/macos.yml'
+      - '.github/workflows/publish-*.yml'
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,6 +50,11 @@ jobs:
           & "$dir\codex\codex.exe" --version
           if ($LASTEXITCODE) {throw 'Codex error'}
           & "$dir\node\node.exe" --version
+      - name: Check update guard and release selection
+        shell: pwsh
+        run: |
+          & "$env:STUDIO_CACHE\runtime\python\python.exe" -B tests/updates.py
+          if ($LASTEXITCODE) {throw 'Updater tests failed'}
       - name: Compile Windows installer
         shell: pwsh
         run: ./windows/package.ps1

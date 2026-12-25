@@ -17,6 +17,7 @@ import secrets
 import sys
 from urllib.parse import urlsplit, unquote, parse_qs
 import uuid
+import updates
 
 from doctor_inserts import FOOTAGE
 from doctor_cues import POLICY as SOUND_POLICY
@@ -45,7 +46,7 @@ def public_assets(config):
     return config
 
 class API(BaseHTTPRequestHandler):
-    server_version="SaiboStudio/1.1.0"
+    server_version="SaiboStudio/1.3.0"
     def log_message(self,*args):pass
     def send_bytes(self,status,data,mime,extra=()):
         self.send_response(status);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)))
@@ -99,6 +100,21 @@ class API(BaseHTTPRequestHandler):
         store=self.server.store;catalog=store.catalog
         parts=path.strip("/").split("/")
         portal=getattr(self.server,"portal",None)
+        updater=getattr(self.server,"updater",None)
+        if updater and path=="/api/update":
+            if not write:
+                return self.reply(updater.status())
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=256:raise ValueError("无效的更新请求")
+            payload=json.loads(self.rfile.read(n))
+            if not isinstance(payload,dict):raise ValueError("无效的更新请求")
+            return self.reply(updater.run(payload))
+        if write and updater:
+            with updater.writing():
+                return self.dispatch(write,url,path,parts,portal,store,catalog)
+        return self.dispatch(write,url,path,parts,portal,store,catalog)
+
+    def dispatch(self,write,url,path,parts,portal,store,catalog):
         if portal and path=="/api/windows":
             if write:
                 n=int(self.headers.get("Content-Length","0"))
@@ -115,6 +131,7 @@ class API(BaseHTTPRequestHandler):
                         "doctorProcessing":"verified-render-20261222","doctorFootage":FOOTAGE,"doctorSound":SOUND_POLICY,"materialNoteMax":32000,"autoReconnect":True,"autoApprovals":AUTO_APPROVALS,"token":self.server.token}
                 public_assets(config)
                 if portal:config["windows"]=portal.status()
+                if getattr(self.server,"updater",None):config["update"]=self.server.updater.status()
                 config["mixedRevision"]=MIXED_REVISION
                 config["structureVersion"]=doctor_structure.VERSION
                 return self.reply(config)
@@ -199,6 +216,9 @@ def main(portal=None):
             if portal:portal.run("check")
             srv.token=secrets.token_urlsafe(32)
             srv.store=Store(a.data,a.export,json.loads((HERE/"catalog.json").read_text()))
+            srv.updater=updates.Updater(srv) if portal else None
             print(f"{APP} http://127.0.0.1:{srv.server_port}",flush=True)
             srv.serve_forever()
+            if srv.updater and srv.updater.exiting:
+                raise SystemExit(77)
 if __name__=="__main__":main()

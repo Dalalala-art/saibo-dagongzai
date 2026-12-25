@@ -1394,6 +1394,7 @@ async function boot(){
   show('loading');$('reconnect').hidden=true;$('loading-text').textContent='正在连接本机工作台…';
   try{
     config=await api('/api/config');setupWindows();resetForm();
+    if(config.update)setupUpdates();
     if(location.hash==='#library'){await library();return;}
     const id=local(persistKey);
     if(id){try{const current=await api(endpoint(id));if(!current.hidden){acceptJob(current);return;}local(persistKey,null);}catch(e){if(e.status!==404)throw e;local(persistKey,null);}}

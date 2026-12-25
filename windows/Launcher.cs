@@ -13,12 +13,12 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("赛博打工崽")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
 
 internal static class Launcher
 {
     internal const string Name = "赛博打工崽";
-    internal const string Version = "1.1.0";
+    internal const string Version = "1.3.0";
     internal const string Url = "http://127.0.0.1:4899";
     internal static readonly string Data = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SaiboStudio");
@@ -43,6 +43,8 @@ internal static class Launcher
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--complete-update")
+            return StudioUpdate.Finish(args);
         bool smoke = args.Length == 1 && args[0] == "--smoke-test";
         bool first;
         using (var mutex = new Mutex(true, @"Local\SaiboStudio-4899", out first))
@@ -55,8 +57,16 @@ internal static class Launcher
             try
             {
                 Directory.CreateDirectory(Data);
+                string update;
                 using (var host = new Backend())
                 {
+#if UPDATE_PROOF
+                    // Only the CI fixture uses a local backend that exits with a handoff.
+                    host.Start();
+                    var timer = Stopwatch.StartNew();
+                    while (host.Running && timer.ElapsedMilliseconds < 30000) Thread.Sleep(50);
+                    if (!host.Updating) return 3;
+#else
                     if (smoke)
                     {
                         host.Start();
@@ -67,8 +77,12 @@ internal static class Launcher
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
                     using (var form = new LaunchWindow(host)) Application.Run(form);
-                    return 0;
+#endif
+                    update = host.ReadUpdate();
                 }
+                // Start outside the Python Job Object, after closing it.
+                if (update != null) StudioUpdate.Begin(update);
+                return 0;
             }
             catch (Exception error)
             {
@@ -116,9 +130,20 @@ internal sealed class Backend : IDisposable
     private Process child;
     private volatile bool announced;
     private volatile bool stopping;
+    private string handoff;
+    private readonly ManualResetEvent stdoutClosed = new ManualResetEvent(false);
     private const string PortBusy = "端口 4899 已被占用。请关闭占用它的程序后重新启动工作台。";
 
     internal bool Running { get { return !stopping && child != null && !child.HasExited; } }
+    internal bool Updating { get { return !stopping && child != null && child.HasExited && child.ExitCode == 77; } }
+
+    internal string ReadUpdate()
+    {
+        if (!Updating) return null;
+        if (!stdoutClosed.WaitOne(5000) || String.IsNullOrEmpty(handoff))
+            throw new InvalidDataException("未收到完整的更新指令。原安装未改动。");
+        return handoff;
+    }
 
     internal void Start()
     {
@@ -147,6 +172,7 @@ internal sealed class Backend : IDisposable
         info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
         info.EnvironmentVariables["PYTHONUTF8"] = "1";
         info.EnvironmentVariables["PYTHONNOUSERSITE"] = "1";
+        info.EnvironmentVariables["SAIBO_LAUNCHER_PID"] = Process.GetCurrentProcess().Id.ToString();
         info.EnvironmentVariables.Remove("PYTHONHOME");
         info.EnvironmentVariables.Remove("PYTHONPATH");
         Launcher.Log("正在启动工作台 " + Launcher.Version);
@@ -160,7 +186,10 @@ internal sealed class Backend : IDisposable
         }
         child.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e)
         {
-            if (e.Data == Launcher.Name + " " + Launcher.Url) announced = true;
+            if (e.Data == null) stdoutClosed.Set();
+            else if (e.Data.StartsWith("SAIBO_UPDATE ", StringComparison.Ordinal))
+                handoff = handoff == null ? e.Data : "";
+            else if (e.Data == Launcher.Name + " " + Launcher.Url) announced = true;
             else Launcher.Log(e.Data);
         };
         child.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { Launcher.Log(e.Data); };
@@ -307,6 +336,7 @@ internal sealed class LaunchWindow : Form
             if (error != null || (ready && !host.Running))
             {
                 ticker.Stop();
+                if (ready && host.Updating) { Close(); return; }
                 host.Dispose();
                 open.Enabled = false;
                 status.ForeColor = Color.Firebrick;

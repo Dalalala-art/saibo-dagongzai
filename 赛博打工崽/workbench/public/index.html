@@ -7,12 +7,18 @@
 <title>赛博打工崽</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/windows.js"></script>
+<script defer src="/update.js"></script>
 <script defer src="/ui.js"></script>
 </head>
 <body>
 <header class="topbar"><div class="nav-in">
 <button class="brand" type="button" id="brand" aria-label="赛博打工崽首页"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span>赛博打工崽</button>
-<nav aria-label="主导航"><button id="nav-home" class="nav-item selected">工作台</button><button id="nav-library" class="nav-item">项目库</button></nav>
+<nav aria-label="主导航"><button id="nav-home" class="nav-item selected">工作台</button><button id="nav-library" class="nav-item">项目库</button>
+  <button id="check-update" type="button" class="nav-item" aria-haspopup="dialog" aria-controls="update-dialog" hidden>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 8a7 7 0 1 0-.3 4M17 3v5h-5M10 6.7v6m-2.4-2.4 2.4 2.4 2.4-2.4"/></svg>
+    <span>检查更新</span>
+  </button>
+</nav>
 </div></header>
 <main id="home" class="page home" hidden>
 <div class="headline">
@@ -205,5 +211,20 @@
   <div class="sample-head"><h2 id="sample-title"></h2><button type="button" id="close-sample" aria-label="关闭样片">×</button></div>
   <video id="sample-player" controls playsinline muted preload="none"></video>
   <p id="sample-error" role="alert" hidden>样片暂时无法播放，请检查本地素材后重试。</p>
+</dialog>
+<dialog id="update-dialog" aria-labelledby="update-heading" aria-describedby="update-message update-warning">
+  <h2 id="update-heading">工作台更新</h2>
+  <p id="update-version"></p>
+  <p id="update-message" role="status"></p>
+  <progress id="update-progress" aria-label="工作台更新进度" hidden></progress>
+  <p id="update-transfer" hidden></p>
+  <div id="update-notes" role="region" aria-label="更新说明" tabindex="0" hidden></div>
+  <p id="update-warning" hidden></p>
+  <div class="field-error" id="update-error" role="alert"></div>
+  <div class="actions">
+    <button id="update-close" class="secondary" type="button" autofocus>关闭</button>
+    <button id="update-cancel" class="secondary" type="button" hidden>取消下载</button>
+    <button id="update-action" class="primary" type="button" hidden>更新并重启</button>
+  </div>
 </dialog>
 </body></html>

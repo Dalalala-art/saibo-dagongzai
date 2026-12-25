@@ -20,7 +20,7 @@ function Invoke-DesktopTest {
   }
   Write-Host 'Launcher and loopback health OK'
 }
-Install-Release
+& "$PSScriptRoot\verify-update.ps1" -Setup $exe -Root $root -HomeDir $homeDir
 Set-Location $root
 Invoke-DesktopTest
 $rt="$root\runtime"
